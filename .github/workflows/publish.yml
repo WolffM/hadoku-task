@@ -296,22 +296,59 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
+      # Skip a publish whose tarball is equivalent to the registry's newest:
+      # same files and runtime manifest, only the version, commit SHA, chunk
+      # hashes and devDependencies moved (hadoku-actions publish-gate; the plan
+      # is hadoku_site docs/planning/publish-gate-2026-11-25.md). A bot
+      # dependency bump that changes nothing shipped then sets off no site
+      # update, deploy or fan-out. A dispatch always ships.
+      #
+      # REPORT MODE: `ships` is always 'true' and the would-be verdict is a
+      # notice. Only the publish steps (and the npmjs leg) read `ships`; the
+      # registry check, the dispatch and the redeploy must not (check:repo-policy
+      # enforces it), because after a skip package.json holds the newest
+      # version and everything after the publish runs exactly as on a re-run.
+      - name: Gate the UI Components package publish
+        id: gate_ui
+        if: steps.changes.outputs.ui == 'true'
+        uses: WolffM/hadoku-actions/publish-gate@v1
+        with:
+          package-dirs: task-ui-components
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
+
       # Publish in dependency order: UI Components → Themes → Task, gated on the
       # up-front change flags (steps.changes).
       - name: Publish UI Components package
-        if: steps.changes.outputs.ui == 'true' && steps.version_ui.outputs.published != 'true'
+        if: steps.changes.outputs.ui == 'true' && steps.version_ui.outputs.published != 'true' && steps.gate_ui.outputs.ships == 'true'
         run: pnpm --filter @wolffm/task-ui-components publish --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Gate the Themes package publish
+        id: gate_themes
+        if: steps.changes.outputs.themes == 'true'
+        uses: WolffM/hadoku-actions/publish-gate@v1
+        with:
+          package-dirs: themes
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
+
       - name: Publish Themes package
-        if: steps.changes.outputs.themes == 'true' && steps.version_themes.outputs.published != 'true'
+        if: steps.changes.outputs.themes == 'true' && steps.version_themes.outputs.published != 'true' && steps.gate_themes.outputs.ships == 'true'
         run: pnpm --filter @wolffm/themes publish --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Gate the Task package publish
+        id: gate_task
+        if: steps.changes.outputs.task == 'true'
+        uses: WolffM/hadoku-actions/publish-gate@v1
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
+
       - name: Publish Task package
-        if: steps.changes.outputs.task == 'true' && steps.version_task.outputs.published != 'true'
+        if: steps.changes.outputs.task == 'true' && steps.version_task.outputs.published != 'true' && steps.gate_task.outputs.ships == 'true'
         run: pnpm --filter @wolffm/task publish --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -379,13 +416,13 @@ jobs:
       # npmjs copies, for builds outside the fleet (hadoku-actions/publish-npmjs).
       # AFTER the notify, so a failure here never holds back a fleet release.
       - name: Stage UI Components package for npmjs
-        if: steps.changes.outputs.ui == 'true'
+        if: steps.changes.outputs.ui == 'true' && steps.gate_ui.outputs.ships == 'true'
         uses: WolffM/hadoku-actions/publish-npmjs@v1
         with:
           package-dir: task-ui-components
 
       - name: Stage Themes package for npmjs
-        if: steps.changes.outputs.themes == 'true'
+        if: steps.changes.outputs.themes == 'true' && steps.gate_themes.outputs.ships == 'true'
         uses: WolffM/hadoku-actions/publish-npmjs@v1
         with:
           package-dir: themes

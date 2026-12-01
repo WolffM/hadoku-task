@@ -120,6 +120,10 @@ site repo (`packages_updated`) so it can pick up the new versions. The Kate
 plugin has no cloud deploy at all — `kate-plugin.yml` only compile-checks it;
 installing it is always a local `cmake --install` on the user's own machine.
 
+Before each publish, a `publish-gate` step compares the built tarball with
+the registry's newest and notes whether it would skip it as unchanged. It
+runs in report mode, so every change still publishes.
+
 ## Trivia
 
 A worktree made with a bare `git worktree add` checks out no pre-commit
