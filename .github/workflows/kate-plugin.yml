@@ -1,6 +1,6 @@
 name: Kate Plugin (build check)
 
-# Compile-check only — there is no cloud deploy for the Kate plugin.
+# Compile and unit-test only — there is no cloud deploy for the Kate plugin.
 # Distribution is a local `cmake --install` on the user's machine.
 on:
   push:
@@ -77,3 +77,7 @@ jobs:
       - name: Build
         working-directory: plugins/kate
         run: cmake --build build --parallel
+
+      - name: Test
+        working-directory: plugins/kate
+        run: ctest --test-dir build --output-on-failure

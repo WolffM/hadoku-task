@@ -1,5 +1,6 @@
 #include "taskapiclient.h"
 
+#include "installid.h"
 #include "logging.h"
 
 #include <QDateTime>
@@ -117,8 +118,11 @@ QNetworkRequest TaskApiClient::makeRequest(const QString &url, bool withIfMatch)
 {
     QNetworkRequest req((QUrl(url)));
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-    if (!m_key.isEmpty())
+    if (!m_key.isEmpty()) {
         req.setRawHeader("X-User-Key", m_key.toUtf8());
+        if (const QByteArray install = HadokuInstall::id(); !install.isEmpty())
+            req.setRawHeader("X-Hadoku-Install", install);
+    }
     if (withIfMatch && m_version > 0)
         req.setRawHeader("If-Match", QByteArray::number(m_version));
     return req;

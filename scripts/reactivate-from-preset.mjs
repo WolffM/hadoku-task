@@ -12,6 +12,8 @@
  *
  *   HADOKU_USER_KEY=… node scripts/reactivate-from-preset.mjs <boardId> [schemaId]
  */
+import { keyHeaders } from './install-id.mjs'
+
 const [boardId, schemaId] = process.argv.slice(2)
 const KEY = process.env.HADOKU_USER_KEY
 const BASE = process.env.HADOKU_BASE ?? 'https://hadoku.me/task/api'
@@ -27,7 +29,7 @@ async function call(path, body, base = BASE) {
   const res = await fetch(base + path, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
-      'X-User-Key': KEY,
+      ...keyHeaders(KEY),
       'User-Agent': 'hadoku-task',
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
     },

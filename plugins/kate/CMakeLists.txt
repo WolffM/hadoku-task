@@ -34,6 +34,7 @@ target_sources(katehadokutask PRIVATE
     src/taskpluginview.cpp
     src/taskstore.cpp
     src/taskapiclient.cpp
+    src/installid.cpp
     src/sessionmanager.cpp
     src/logging.cpp
     resources.qrc
@@ -72,5 +73,16 @@ execute_process(
     OUTPUT_STRIP_TRAILING_WHITESPACE)
 message(STATUS "Qt plugin dir: ${QT_PLUGIN_DIR}")
 install(TARGETS katehadokutask DESTINATION "${QT_PLUGIN_DIR}/kf6/ktexteditor")
+
+# --- Tests (ctest) ---------------------------------------------------------------
+# The API client's request headers, against a loopback server: no Kate needed.
+if(BUILD_TESTING)
+    find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Test)
+    include(ECMAddTests)
+    ecm_add_test(tests/installidtest.cpp src/installid.cpp src/taskapiclient.cpp src/logging.cpp
+        TEST_NAME installidtest
+        LINK_LIBRARIES Qt6::Test Qt6::Network)
+    target_include_directories(installidtest PRIVATE src)
+endif()
 
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)

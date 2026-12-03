@@ -24,6 +24,7 @@ Requires the KF6/Qt6 dev toolchain (Debian 13: `extra-cmake-modules`,
 cd plugins/kate
 cmake -B build -S . -DCMAKE_INSTALL_PREFIX="$HOME/.local"
 cmake --build build
+ctest --test-dir build   # the API client's request headers, no Kate needed
 cmake --install build
 ```
 
