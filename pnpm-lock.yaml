@@ -1155,8 +1155,8 @@ packages:
       react: ^18.0.0 || ^19.0.0
       zod: ^4.0.0
 
-  '@wolffm/shared-vendor@0.1.6':
-    resolution: {integrity: sha512-mEi0fcmjgaIv33nq671ek74HT1dVyWWY50AGtCO3sSStHKbIDsRm5wWqy/RWIstoEmz8m7EVD4o/sR14Puhptw==, tarball: https://npm.pkg.github.com/download/@wolffm/shared-vendor/0.1.6/353246a178e2899b6ff515cdae1e5a72c3e6883c}
+  '@wolffm/shared-vendor@0.1.7':
+    resolution: {integrity: sha512-eylnlmYoUNcHNDprnZ1K1fIhcoRuFgNxzNS9xaDK3DRVbq00O7CIIUgLMDeF2Dggvra3Wxrzq3f85+w8HIRYzA==, tarball: https://npm.pkg.github.com/download/@wolffm/shared-vendor/0.1.7/c4b38737e753febe65e2f84bd1801c6cab10bf2b}
     engines: {node: '>=20'}
 
   '@wolffm/worker-utils@2.0.3':
@@ -3546,7 +3546,7 @@ snapshots:
   '@wolffm/e2e-harness@0.2.71(@playwright/test@1.60.0)(vitest@5.1.0(vite@7.2.4(yaml@2.8.2)))':
     dependencies:
       '@playwright/test': 1.60.0
-      '@wolffm/shared-vendor': 0.1.6
+      '@wolffm/shared-vendor': 0.1.7
       vitest: 5.1.0(vite@7.2.4(yaml@2.8.2))
 
   '@wolffm/logger@1.4.6': {}
@@ -3561,7 +3561,7 @@ snapshots:
       react: 19.2.8
       zod: 4.6.7
 
-  '@wolffm/shared-vendor@0.1.6':
+  '@wolffm/shared-vendor@0.1.7':
     dependencies:
       esbuild: 0.28.2
 
