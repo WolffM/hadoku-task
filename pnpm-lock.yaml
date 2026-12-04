@@ -27,8 +27,8 @@ importers:
         specifier: workspace:*
         version: link:themes
       '@wolffm/worker-utils':
-        specifier: ^2.0.3
-        version: 2.0.3(hono@4.12.23)(zod@4.1.12)
+        specifier: ^2.0.4
+        version: 2.0.4(hono@4.12.23)(zod@4.1.12)
       hono:
         specifier: ^4.12.23
         version: 4.12.23
@@ -70,8 +70,8 @@ importers:
         specifier: ^1.0.18
         version: 1.0.18
       '@wolffm/e2e-harness':
-        specifier: ^0.2.72
-        version: 0.2.72(@playwright/test@1.60.0)(vitest@5.1.0(vite@7.2.4(yaml@2.8.2)))
+        specifier: ^0.2.73
+        version: 0.2.73(@playwright/test@1.60.0)(vitest@5.1.0(vite@7.2.4(yaml@2.8.2)))
       esbuild:
         specifier: ^0.27.3
         version: 0.27.3
@@ -1137,8 +1137,8 @@ packages:
     resolution: {integrity: sha512-ZnW1nQ9AkF7SiFWXM0Up+BnR7IuYnMZiTvJmiw8eZZ67h3UcUx2Ks4Zf8QxRpiAp6IMP85wTTLLK0HnGK0cMwQ==, tarball: https://npm.pkg.github.com/download/@wolffm/catalogue/1.0.18/a5d75f88b8a3a2e01c2be28c4788fe17d738113d}
     engines: {node: '>=18'}
 
-  '@wolffm/e2e-harness@0.2.72':
-    resolution: {integrity: sha512-ru8cTg27Oi7ZfQnU1Phv5Rpb9CqYzuwGjqviZLoMQOvNZyyqtFlnncWo3jKYdfF89uDLkOOUFlhzWpG7knxMfw==, tarball: https://npm.pkg.github.com/download/@wolffm/e2e-harness/0.2.72/26aab0e2c1d0f362b41f8297ec48cb481c6c985c}
+  '@wolffm/e2e-harness@0.2.73':
+    resolution: {integrity: sha512-S7+zQfXlh34BE84WZJZbsIilcQmuBCgTU2DbGWZ2wVDYNA1H13cttNdwUBi7q4a4D5Kt0oWEJ4EPOgigeWoClg==, tarball: https://npm.pkg.github.com/download/@wolffm/e2e-harness/0.2.73/d0a75c4a8fdb08bd791103e00cef0cd7eed49efa}
     engines: {node: '>=18'}
     peerDependencies:
       '@playwright/test': '>=1.50.0'
@@ -1159,10 +1159,10 @@ packages:
     resolution: {integrity: sha512-eylnlmYoUNcHNDprnZ1K1fIhcoRuFgNxzNS9xaDK3DRVbq00O7CIIUgLMDeF2Dggvra3Wxrzq3f85+w8HIRYzA==, tarball: https://npm.pkg.github.com/download/@wolffm/shared-vendor/0.1.7/c4b38737e753febe65e2f84bd1801c6cab10bf2b}
     engines: {node: '>=20'}
 
-  '@wolffm/worker-utils@2.0.3':
-    resolution: {integrity: sha512-kJuFUXFexckya5B8KWGOhJs5g41Iwtlv1NqH2sD9nOw3JaF5CtE1FqW9JLTR+23YI3CqMR8KRDUOLAvkLGSC/Q==, tarball: https://npm.pkg.github.com/download/@wolffm/worker-utils/2.0.3/5313557d2eeefa28db120f80e61d0606efdd8f36}
+  '@wolffm/worker-utils@2.0.4':
+    resolution: {integrity: sha512-fTeeS1ZhwfFaakEOCg8Hc6L9WrshESC8/jAlAr7dJMvN1FP+LHC+FAIoKz+GTXWVNB6g7HuCNAkmZgV+Ev762A==, tarball: https://npm.pkg.github.com/download/@wolffm/worker-utils/2.0.4/9fc19ecac2ef709d01c88391eb086ec59e3e75a5}
     peerDependencies:
-      hono: ^4.11.4
+      hono: ^4.13.16
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -3543,7 +3543,7 @@ snapshots:
 
   '@wolffm/catalogue@1.0.18': {}
 
-  '@wolffm/e2e-harness@0.2.72(@playwright/test@1.60.0)(vitest@5.1.0(vite@7.2.4(yaml@2.8.2)))':
+  '@wolffm/e2e-harness@0.2.73(@playwright/test@1.60.0)(vitest@5.1.0(vite@7.2.4(yaml@2.8.2)))':
     dependencies:
       '@playwright/test': 1.60.0
       '@wolffm/shared-vendor': 0.1.7
@@ -3565,7 +3565,7 @@ snapshots:
     dependencies:
       esbuild: 0.28.2
 
-  '@wolffm/worker-utils@2.0.3(hono@4.12.23)(zod@4.1.12)':
+  '@wolffm/worker-utils@2.0.4(hono@4.12.23)(zod@4.1.12)':
     dependencies:
       '@hono/zod-openapi': 1.4.0(hono@4.12.23)(zod@4.1.12)
       '@wolffm/logger': 1.4.6
