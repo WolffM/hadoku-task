@@ -67,7 +67,7 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.4.0",
-    "@wolffm/logger": "^1.4.6",
+    "@wolffm/logger": "^1.4.7",
     "@wolffm/prefs-client": "^1.2.4",
     "@wolffm/task-ui-components": "workspace:*",
     "@wolffm/themes": "workspace:*",
