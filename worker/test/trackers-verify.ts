@@ -25,7 +25,15 @@ import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { eraseAccountData } from '../src/account-erase'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, makeKV, makeSessionsKV, run } from './lib/harness'
+import {
+  EDGE_SECRET,
+  MIGRATION,
+  check,
+  makeKV,
+  makeSessionsKV,
+  run,
+  edgeRequest
+} from './lib/harness'
 
 interface User {
   key: string
@@ -80,28 +88,8 @@ interface Body {
 }
 
 async function req(user: User, method: string, path: string, body?: unknown) {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': user.tier,
-        'X-User-Key': user.key,
-        'X-User-Id': user.id,
-        'Content-Type': 'application/json'
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  let json: Body = {}
-  try {
-    json = (await res.clone().json()) as Body
-  } catch {
-    json = { error: await res.text() }
-  }
-  return { status: res.status, json }
+  const r = await edgeRequest<Body>(app, env, user, method, path, body)
+  return { status: r.status, json: r.json ?? { error: r.text } }
 }
 
 const section = (t: string) => console.log(`\n${t}`)

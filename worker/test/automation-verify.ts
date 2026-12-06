@@ -86,98 +86,27 @@ import { type Body, type Ctx, type User } from './scenarios/automation-context'
 import { runCoreFlow } from './scenarios/automation-core'
 import { runShareGrants } from './scenarios/automation-grants'
 import { runReconcile } from './scenarios/automation-reconcile'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, makeSessionsKV, run } from './lib/harness'
+import {
+  EDGE_SECRET,
+  MIGRATION,
+  check,
+  section,
+  makeKV,
+  makeSessionsKV,
+  run,
+  edgeRequest,
+  mcpCall
+} from './lib/harness'
 
-async function req(
-  user: User,
-  method: string,
-  path: string,
-  body?: unknown
-): Promise<{ status: number; json: Body | null }> {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': user.key,
-        'X-User-Id': user.id,
-        'Content-Type': 'application/json'
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  let json: Body | null = null
-  try {
-    json = (await res.clone().json()) as Body
-  } catch {
-    /* non-json */
-  }
-  return { status: res.status, json }
-}
+const req = (user: User, method: string, path: string, body?: unknown) =>
+  edgeRequest<Body>(app, env, user, method, path, body)
 
 /** Same as `req`, but stamps a specific tier — edge-router sets this in prod. */
-async function reqTier(
-  user: User,
-  tier: string,
-  method: string,
-  path: string,
-  body?: unknown
-): Promise<{ status: number; json: Body | null }> {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': tier,
-        'X-User-Key': user.key,
-        'X-User-Id': user.id,
-        'Content-Type': 'application/json'
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  let json: Body | null = null
-  try {
-    json = (await res.clone().json()) as Body
-  } catch {
-    /* non-json */
-  }
-  return { status: res.status, json }
-}
+const reqTier = (user: User, tier: string, method: string, path: string, body?: unknown) =>
+  edgeRequest<Body>(app, env, { ...user, tier }, method, path, body)
 
-async function mcp(
-  user: User,
-  tool: string,
-  toolArgs: Record<string, unknown> = {}
-): Promise<Body> {
-  const res = await app.request(
-    'http://localhost/task/api/mcp',
-    {
-      method: 'POST',
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': user.key,
-        'X-User-Id': user.id,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name: tool, arguments: toolArgs }
-      })
-    },
-    env
-  )
-  const b = (await res.json()) as { result?: Body }
-  return b.result ?? {}
-}
+const mcp = (user: User, tool: string, toolArgs: Record<string, unknown> = {}) =>
+  mcpCall<Body>(app, env, user, tool, toolArgs)
 
 async function tasks(user: User, board: string) {
   const r = await req(user, 'GET', `/task/api/tasks?boardId=${encodeURIComponent(board)}`)

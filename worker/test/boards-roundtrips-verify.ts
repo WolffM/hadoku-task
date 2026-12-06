@@ -19,7 +19,15 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, makeKV, makeSessionsKV, run } from './lib/harness'
+import {
+  EDGE_SECRET,
+  MIGRATION,
+  check,
+  makeKV,
+  makeSessionsKV,
+  run,
+  edgeRequest
+} from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
@@ -102,30 +110,8 @@ interface User {
 const OWNER: User = { key: 'owner-key', id: 'owner-uid' }
 const VIEWER: User = { key: 'viewer-key', id: 'viewer-uid' }
 
-async function req(user: User, method: string, path: string, body?: unknown) {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': user.key,
-        'X-User-Id': user.id,
-        'Content-Type': 'application/json'
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  let json: Body | null = null
-  try {
-    json = (await res.clone().json()) as Body
-  } catch {
-    /* non-json */
-  }
-  return { status: res.status, json }
-}
+const req = (user: User, method: string, path: string, body?: unknown) =>
+  edgeRequest<Body>(app, env, user, method, path, body)
 
 /** GET /boards, and how many D1 round trips it took. */
 async function boardsWithTrips(user: User): Promise<{ boards: Board[]; trips: number }> {

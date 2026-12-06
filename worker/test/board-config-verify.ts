@@ -17,7 +17,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeRequest } from './lib/harness'
 
 function makeEnv() {
   const d1: FakeD1 = makeSqliteD1(MIGRATION)
@@ -33,17 +33,6 @@ function makeEnv() {
 const app = createTaskHandler()
 const USER = 'sess-t2-user'
 
-function headers(extra: Record<string, string> = {}) {
-  return {
-    'X-Edge-Auth': EDGE_SECRET,
-    'X-Hadoku-Tier': 'friend',
-    'X-User-Key': USER,
-    'X-User-Id': USER,
-    'Content-Type': 'application/json',
-    ...extra
-  }
-}
-
 interface Board {
   id: string
   name: string
@@ -58,29 +47,21 @@ interface ResponseBody {
   ok?: boolean
 }
 
-async function req(
+const req = (
   env: unknown,
   method: string,
   path: string,
   opts: { body?: unknown; headers?: Record<string, string> } = {}
-) {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: headers(opts.headers),
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
-    },
-    env
+) =>
+  edgeRequest<ResponseBody>(
+    app,
+    env,
+    { key: USER, id: USER },
+    method,
+    path,
+    opts.body,
+    opts.headers
   )
-  let json: ResponseBody | null = null
-  try {
-    json = await res.clone().json()
-  } catch {
-    /* non-json */
-  }
-  return { status: res.status, etag: res.headers.get('ETag'), json }
-}
 
 /** Fetch the board list. */
 async function getBoards(env: unknown): Promise<Board[]> {

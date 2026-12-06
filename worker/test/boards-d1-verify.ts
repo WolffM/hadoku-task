@@ -15,7 +15,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, makeKV, run, edgeRequest } from './lib/harness'
 
 function makeEnv() {
   const d1: FakeD1 = makeSqliteD1(MIGRATION)
@@ -27,17 +27,6 @@ function makeEnv() {
 
 const app = createTaskHandler()
 
-function headers(userKey: string, extra: Record<string, string> = {}) {
-  return {
-    'X-Edge-Auth': EDGE_SECRET,
-    'X-Hadoku-Tier': 'friend',
-    'X-User-Key': userKey,
-    'X-User-Id': userKey,
-    'Content-Type': 'application/json',
-    ...extra
-  }
-}
-
 interface ResponseBody {
   version?: number
   currentVersion?: number
@@ -46,28 +35,22 @@ interface ResponseBody {
   boards?: Array<{ id: string; name: string; tasks?: unknown[] }>
 }
 
-async function req(
+function req(
   env: unknown,
   method: string,
   path: string,
   opts: { body?: unknown; userKey?: string; headers?: Record<string, string> } = {}
 ) {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: headers(opts.userKey ?? 'sess-test-123', opts.headers),
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
-    },
-    env
+  const userKey = opts.userKey ?? 'sess-test-123'
+  return edgeRequest<ResponseBody>(
+    app,
+    env,
+    { key: userKey, id: userKey },
+    method,
+    path,
+    opts.body,
+    opts.headers
   )
-  let json: ResponseBody | null = null
-  try {
-    json = await res.clone().json()
-  } catch {
-    /* non-json */
-  }
-  return { status: res.status, etag: res.headers.get('ETag'), json }
 }
 
 /** Count rows in a table for a user, straight from SQLite. */

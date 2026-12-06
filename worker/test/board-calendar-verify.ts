@@ -24,7 +24,18 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, makeSessionsKV, run } from './lib/harness'
+import {
+  EDGE_SECRET,
+  MIGRATION,
+  check,
+  section,
+  makeKV,
+  makeSessionsKV,
+  run,
+  edgeRequest,
+  mcpCall,
+  type McpResult
+} from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
@@ -86,78 +97,21 @@ const OWNER: User = { key: 'owner-key', id: 'owner-uid', tier: 'admin' }
 const CONTACT: User = { key: 'contact-key', id: 'contact-uid', tier: 'service' }
 const READER: User = { key: 'reader-key', id: 'reader-uid', tier: 'friend' }
 
-async function req(
-  user: User,
-  method: string,
-  path: string,
-  body?: unknown
-): Promise<{ status: number; json: Body | null }> {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': user.tier,
-        'X-User-Key': user.key,
-        'X-User-Id': user.id,
-        'Content-Type': 'application/json'
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  let json: Body | null = null
-  try {
-    json = (await res.clone().json()) as Body
-  } catch {
-    /* non-json */
-  }
-  return { status: res.status, json }
-}
+const req = (user: User, method: string, path: string, body?: unknown) =>
+  edgeRequest<Body>(app, env, user, method, path, body)
 
-interface McpResult {
-  structuredContent?: {
-    boards?: Board[]
-    tasks?: Task[]
-    count?: number
-    scheduled?: number
-    canWrite?: boolean
-    board?: { calendar?: Calendar }
-  }
-  isError?: boolean
-  content?: { type: string; text: string }[]
-}
+type Result = McpResult<{
+  boards?: Board[]
+  tasks?: Task[]
+  count?: number
+  scheduled?: number
+  canWrite?: boolean
+  board?: { calendar?: Calendar }
+}>
 
 /** Drive the MCP JSON-RPC endpoint as a user: tools/call → its result. */
-async function mcp(
-  user: User,
-  tool: string,
-  toolArgs: Record<string, unknown> = {}
-): Promise<McpResult> {
-  const res = await app.request(
-    'http://localhost/task/api/mcp',
-    {
-      method: 'POST',
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': user.tier,
-        'X-User-Key': user.key,
-        'X-User-Id': user.id,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name: tool, arguments: toolArgs }
-      })
-    },
-    env
-  )
-  const body = (await res.json()) as { result?: McpResult }
-  return body.result ?? {}
-}
+const mcp = (user: User, tool: string, toolArgs: Record<string, unknown> = {}) =>
+  mcpCall<Result>(app, env, user, tool, toolArgs)
 
 async function boards(user: User): Promise<Board[]> {
   return (await req(user, 'GET', '/task/api/boards')).json?.boards ?? []

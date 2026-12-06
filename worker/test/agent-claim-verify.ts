@@ -20,6 +20,16 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
+import {
+  EDGE_SECRET,
+  MIGRATION,
+  check,
+  section,
+  makeKV,
+  run,
+  edgeRequest,
+  mcpCall
+} from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
@@ -36,60 +46,12 @@ const OWNER = { key: 'owner-key', id: 'owner-uid' }
 import { type Body, type Ctx } from './scenarios/agent-claim-context'
 import { runClaimProtocol } from './scenarios/agent-claim-protocol'
 import { runAgentSurface } from './scenarios/agent-claim-surface'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
-async function req(
-  method: string,
-  path: string,
-  body?: unknown
-): Promise<{ status: number; json: Body | null }> {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': OWNER.key,
-        'X-User-Id': OWNER.id,
-        'Content-Type': 'application/json'
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  let json: Body | null = null
-  try {
-    json = (await res.clone().json()) as Body
-  } catch {
-    /* */
-  }
-  return { status: res.status, json }
-}
+const req = (method: string, path: string, body?: unknown) =>
+  edgeRequest<Body>(app, env, OWNER, method, path, body)
 
-async function mcp(tool: string, args: Record<string, unknown> = {}): Promise<Body> {
-  const res = await app.request(
-    'http://localhost/task/api/mcp',
-    {
-      method: 'POST',
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': OWNER.key,
-        'X-User-Id': OWNER.id,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name: tool, arguments: args }
-      })
-    },
-    env
-  )
-  return ((await res.json()) as { result?: Body }).result ?? {}
-}
+const mcp = (tool: string, args: Record<string, unknown> = {}) =>
+  mcpCall<Body>(app, env, OWNER, tool, args)
 
 async function tag(taskId: string): Promise<string | null | undefined> {
   const r = await req('GET', '/task/api/tasks?boardId=auto')
@@ -105,7 +67,7 @@ function forceExpire(taskId: string) {
 async function main() {
   console.log('T7 agent claim-protocol runtime verification (concurrency)')
 
-  const ctx: Ctx = { req, mcp, check, section, tag, forceExpire, app, env, EDGE_SECRET }
+  const ctx: Ctx = { req, mcp, check, section, tag, forceExpire, app, env }
 
   // Ordered, not independent: the surface sections act on the board and task
   // the protocol sections leave behind.

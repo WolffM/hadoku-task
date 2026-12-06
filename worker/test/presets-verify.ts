@@ -22,7 +22,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeHeaders } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const app = createTaskHandler()
@@ -107,14 +107,7 @@ async function getPresets(
 ): Promise<{ presets: PresetRow[]; sources: SourceRow[] }> {
   const res = await app.request(
     'http://localhost/task/api/automation/presets',
-    {
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': 'owner-key',
-        'X-User-Id': 'owner-uid'
-      }
-    },
+    { headers: edgeHeaders({ key: 'owner-key', id: 'owner-uid' }) },
     env
   )
   return (await res.json()) as { presets: PresetRow[]; sources: SourceRow[] }
@@ -345,20 +338,13 @@ async function main() {
     // No identity, no storage (#107): the root gate refuses before the group loads.
     const pub = await app.request(
       'http://localhost/task/api/automation/presets',
-      { headers: { 'X-Edge-Auth': EDGE_SECRET, 'X-Hadoku-Tier': 'public' } },
+      { headers: edgeHeaders({ tier: 'public' }) },
       envWith([{ id: 'p', label: 'P', url: 'https://p.test/wrapped' }])
     )
     check('public caller → 401', pub.status === 401, `status=${pub.status}`)
     const member = await app.request(
       'http://localhost/task/api/automation/presets',
-      {
-        headers: {
-          'X-Edge-Auth': EDGE_SECRET,
-          'X-Hadoku-Tier': 'member',
-          'X-User-Key': 'member-key',
-          'X-User-Id': 'member-uid'
-        }
-      },
+      { headers: edgeHeaders({ key: 'member-key', id: 'member-uid', tier: 'member' }) },
       envWith([{ id: 'p', label: 'P', url: 'https://p.test/wrapped' }])
     )
     const vm = (await member.json()) as { presets: PresetRow[]; sources: SourceRow[] }
@@ -379,13 +365,7 @@ async function main() {
     const preset = presets[0]
     check('preset fetched', !!preset)
 
-    const headers = {
-      'X-Edge-Auth': EDGE_SECRET,
-      'X-Hadoku-Tier': 'friend',
-      'X-User-Key': 'owner-key',
-      'X-User-Id': 'owner-uid',
-      'Content-Type': 'application/json'
-    }
+    const headers = edgeHeaders({ key: 'owner-key', id: 'owner-uid' })
     // Seed a board to convert.
     const created = await app.request(
       'http://localhost/task/api/boards',

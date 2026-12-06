@@ -1,6 +1,8 @@
 /**
  * The shared half of every worker/test `*-verify.ts` harness: the pass/fail
- * tally, the constants every env binds, and the in-memory KV mocks.
+ * tally, the constants every env binds, the in-memory KV mocks, and the
+ * edge-authed request and MCP helpers that drive the REAL worker
+ * (createTaskHandler) in-process.
  *
  * The KV mock also backs the dev stack (dev-server.ts, prefs-dev-server.ts).
  *
@@ -110,4 +112,110 @@ export function makeSessionsKV(entries: Record<string, SessionRecord>) {
     async put() {},
     async delete() {}
   }
+}
+
+// ---------------------------------------------------------------- requests
+
+/** The worker as a harness drives it: createTaskHandler()'s `request`. */
+export interface TestApp {
+  request(input: string, init: RequestInit, env?: unknown): Response | Promise<Response>
+}
+
+/** Who a request is from, as edge-router stamps it. Tier defaults to friend. */
+export interface Identity {
+  /** No key: a caller edge-router resolved no key for (X-User-Key unset). */
+  key?: string
+  /** No id: no X-User-Id is stamped. */
+  id?: string | null
+  tier?: string
+}
+
+/** The headers edge-router stamps on a resolved caller, plus JSON content. */
+export function edgeHeaders(
+  who: Identity,
+  extra: Record<string, string> = {}
+): Record<string, string> {
+  return {
+    'X-Edge-Auth': EDGE_SECRET,
+    'X-Hadoku-Tier': who.tier ?? 'friend',
+    ...(who.key ? { 'X-User-Key': who.key } : {}),
+    ...(who.id ? { 'X-User-Id': who.id } : {}),
+    'Content-Type': 'application/json',
+    ...extra
+  }
+}
+
+export interface ApiResponse<T> {
+  status: number
+  /** The parsed body, or null when it is not JSON. */
+  json: T | null
+  /** The raw body. */
+  text: string
+  etag: string | null
+  headers: Headers
+}
+
+/** One edge-authed request to the worker. A Uint8Array body is sent raw, anything else as JSON. */
+export async function edgeRequest<T = Record<string, unknown>>(
+  app: TestApp,
+  env: unknown,
+  who: Identity,
+  method: string,
+  path: string,
+  body?: unknown,
+  extraHeaders: Record<string, string> = {}
+): Promise<ApiResponse<T>> {
+  const raw = body instanceof Uint8Array
+  const res = await app.request(
+    'http://localhost' + path,
+    {
+      method,
+      headers: edgeHeaders(who, {
+        ...(raw ? { 'Content-Type': 'application/octet-stream' } : {}),
+        ...extraHeaders
+      }),
+      body: raw
+        ? (body as unknown as RequestInit['body'])
+        : body !== undefined
+          ? JSON.stringify(body)
+          : undefined
+    },
+    env
+  )
+  const text = await res.text()
+  let json: T | null = null
+  try {
+    json = JSON.parse(text) as T
+  } catch {
+    /* non-json */
+  }
+  return { status: res.status, json, text, etag: res.headers.get('ETag'), headers: res.headers }
+}
+
+/** What an MCP tools/call returns: the tool's content, structured and as text. */
+export interface McpResult<S = Record<string, unknown>> {
+  structuredContent?: S
+  isError?: boolean
+  content?: { type: string; text: string }[]
+}
+
+/**
+ * Call one MCP tool (tools/call on /task/api/mcp) as `who`; its result, or {}
+ * for a JSON-RPC error. A reply that is not JSON at all throws.
+ */
+export async function mcpCall<R = McpResult>(
+  app: TestApp,
+  env: unknown,
+  who: Identity,
+  tool: string,
+  args: Record<string, unknown> = {}
+): Promise<R> {
+  const r = await edgeRequest<{ result?: R }>(app, env, who, 'POST', '/task/api/mcp', {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: { name: tool, arguments: args }
+  })
+  if (r.json === null) throw new Error(`MCP ${tool}: non-JSON reply ${r.status}: ${r.text}`)
+  return r.json.result ?? ({} as R)
 }

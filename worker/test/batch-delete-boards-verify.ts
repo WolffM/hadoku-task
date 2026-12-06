@@ -17,37 +17,20 @@ import { createTaskHandler } from '../src/index'
 import { countOrphans } from '../src/integrity'
 import { MAX_BATCH_DELETE_BOARDS } from '@wolffm/task/api'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeRequest } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const env = { TASKS_KV: makeKV(), DB: d1, EDGE_AUTH_SECRET: EDGE_SECRET } as Record<string, unknown>
 const app = createTaskHandler()
 
-async function req(
+const req = (
   userId: string,
   method: string,
   path: string,
   body?: unknown,
   headers: Record<string, string> = {}
-): Promise<{ status: number; json: unknown; etag: string | null }> {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': `key-${userId}`,
-        'X-User-Id': userId,
-        'Content-Type': 'application/json',
-        ...headers
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  return { status: res.status, json: await res.json(), etag: res.headers.get('ETag') }
-}
+) =>
+  edgeRequest<unknown>(app, env, { key: `key-${userId}`, id: userId }, method, path, body, headers)
 
 const count = async (sql: string, ...args: unknown[]) =>
   (

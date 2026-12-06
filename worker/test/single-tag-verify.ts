@@ -23,7 +23,7 @@ import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeRequest } from './lib/harness'
 
 const USER = 'sess-single-tag-user'
 
@@ -42,30 +42,10 @@ function makeEnv() {
 
 const app = createTaskHandler()
 
-function headers() {
-  return {
-    'X-Edge-Auth': EDGE_SECRET,
-    'X-Hadoku-Tier': 'friend',
-    'X-User-Key': USER,
-    'X-User-Id': USER,
-    'Content-Type': 'application/json'
-  }
-}
+const CALLER = { key: USER, id: USER }
 
-async function req(env: unknown, method: string, path: string, body?: unknown) {
-  const res = await app.request(
-    'http://localhost' + path,
-    { method, headers: headers(), body: body !== undefined ? JSON.stringify(body) : undefined },
-    env
-  )
-  let json: Record<string, unknown> | null = null
-  try {
-    json = await res.clone().json()
-  } catch {
-    /* non-json */
-  }
-  return { status: res.status, json }
-}
+const req = (env: unknown, method: string, path: string, body?: unknown) =>
+  edgeRequest(app, env, CALLER, method, path, body)
 
 /** The PERSISTED tag, read out of SQLite rather than echoed by a response. */
 function storedTag(id: string): string {

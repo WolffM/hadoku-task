@@ -35,7 +35,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, makeKV, run, edgeRequest, mcpCall } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const env = {
@@ -63,58 +63,11 @@ type Body = Record<string, unknown> & {
   token?: string
 }
 
-async function req(
-  method: string,
-  path: string,
-  body?: unknown
-): Promise<{ status: number; json: Body | null }> {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': OWNER.key,
-        'X-User-Id': OWNER.id,
-        'Content-Type': 'application/json'
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  let json: Body | null = null
-  try {
-    json = (await res.clone().json()) as Body
-  } catch {
-    /* non-JSON body */
-  }
-  return { status: res.status, json }
-}
+const req = (method: string, path: string, body?: unknown) =>
+  edgeRequest<Body>(app, env, OWNER, method, path, body)
 
-async function mcp(tool: string, args: Record<string, unknown> = {}): Promise<Body> {
-  const res = await app.request(
-    'http://localhost/task/api/mcp',
-    {
-      method: 'POST',
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': OWNER.key,
-        'X-User-Id': OWNER.id,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name: tool, arguments: args }
-      })
-    },
-    env
-  )
-  return ((await res.json()) as { result?: Body }).result ?? {}
-}
+const mcp = (tool: string, args: Record<string, unknown> = {}) =>
+  mcpCall<Body>(app, env, OWNER, tool, args)
 
 const section = (t: string) => console.log(`\n${t}`)
 

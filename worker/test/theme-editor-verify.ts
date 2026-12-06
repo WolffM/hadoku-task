@@ -20,7 +20,7 @@ import { createTaskHandler } from '../src/index'
 import { checkThemes, parseThemes } from '@wolffm/themes/contract'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
 import { FakeGitHub, type Files } from './lib/fake-github'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeHeaders } from './lib/harness'
 
 const STYLE = 'themes/src/style.css'
 const PKGS = ['themes/package.json', 'task-ui-components/package.json', 'package.json']
@@ -89,14 +89,10 @@ async function call(
     `http://localhost/task/api${path}`,
     {
       method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': opts.tier ?? 'service',
-        'X-User-Key': 'svc-key',
-        'X-User-Id': 'svc-uid',
-        'X-User-Name': 'matt',
-        ...(opts.body ? { 'Content-Type': 'application/json' } : {})
-      },
+      headers: edgeHeaders(
+        { key: 'svc-key', id: 'svc-uid', tier: opts.tier ?? 'service' },
+        { 'X-User-Name': 'matt' }
+      ),
       body: opts.body ? JSON.stringify(opts.body) : undefined
     },
     env

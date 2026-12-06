@@ -15,7 +15,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeRequest } from './lib/harness'
 
 function makeEnv() {
   const d1: FakeD1 = makeSqliteD1(MIGRATION)
@@ -30,15 +30,7 @@ function makeEnv() {
 
 const app = createTaskHandler()
 
-function headers() {
-  return {
-    'X-Edge-Auth': EDGE_SECRET,
-    'X-Hadoku-Tier': 'friend',
-    'X-User-Key': 'sess-t3-user',
-    'X-User-Id': 'sess-t3-user',
-    'Content-Type': 'application/json'
-  }
-}
+const USER = { key: 'sess-t3-user', id: 'sess-t3-user' }
 
 interface TaskShape {
   id: string
@@ -51,20 +43,8 @@ interface Body {
   id?: string
 }
 
-async function req(env: unknown, method: string, path: string, body?: unknown) {
-  const res = await app.request(
-    'http://localhost' + path,
-    { method, headers: headers(), body: body !== undefined ? JSON.stringify(body) : undefined },
-    env
-  )
-  let json: Body | null = null
-  try {
-    json = await res.clone().json()
-  } catch {
-    /* non-json */
-  }
-  return { status: res.status, json }
-}
+const req = (env: unknown, method: string, path: string, body?: unknown) =>
+  edgeRequest<Body>(app, env, USER, method, path, body)
 
 async function getTask(env: unknown, id: string): Promise<TaskShape | undefined> {
   const r = await req(env, 'GET', '/task/api/tasks')

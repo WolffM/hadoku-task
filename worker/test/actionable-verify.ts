@@ -21,7 +21,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeHeaders } from './lib/harness'
 
 const PRESETS_URL = 'https://tenhands.test/tenhands/automation/presets'
 const ACTIONABLE_PREFIX = 'https://tenhands.test/tenhands/api/taskauto/actionable'
@@ -128,13 +128,7 @@ const OWNER = { key: 'owner-key', id: 'owner-uid' }
 const OTHER = { key: 'other-key', id: 'other-uid' }
 
 function headersFor(user: { key: string; id: string }, tier = 'friend') {
-  return {
-    'X-Edge-Auth': EDGE_SECRET,
-    'X-Hadoku-Tier': tier,
-    'X-User-Key': user.key,
-    'X-User-Id': user.id,
-    'Content-Type': 'application/json'
-  }
+  return edgeHeaders({ ...user, tier })
 }
 
 interface ScanBody {

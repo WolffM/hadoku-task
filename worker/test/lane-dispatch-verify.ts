@@ -42,7 +42,16 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import {
+  EDGE_SECRET,
+  MIGRATION,
+  check,
+  section,
+  makeKV,
+  run,
+  edgeRequest,
+  mcpCall
+} from './lib/harness'
 
 // THE BOARD'S REPO AND THE RUNNER'S REPO MUST DIFFER HERE. They used to be one
 // constant, and that single fact is why this harness stayed green through three
@@ -154,55 +163,11 @@ interface Body {
   content?: { text: string }[]
 }
 
-async function req(method: string, path: string, body?: unknown) {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': USER.key,
-        'X-User-Id': USER.id,
-        'Content-Type': 'application/json'
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  let json: Body | null = null
-  try {
-    json = (await res.clone().json()) as Body
-  } catch {
-    /* non-json */
-  }
-  return { status: res.status, json }
-}
+const req = (method: string, path: string, body?: unknown) =>
+  edgeRequest<Body>(app, env, USER, method, path, body)
 
-async function mcp(tool: string, toolArgs: Record<string, unknown> = {}): Promise<Body> {
-  const res = await app.request(
-    'http://localhost/task/api/mcp',
-    {
-      method: 'POST',
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'friend',
-        'X-User-Key': USER.key,
-        'X-User-Id': USER.id,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name: tool, arguments: toolArgs }
-      })
-    },
-    env
-  )
-  const b = (await res.json()) as { result?: Body }
-  return b.result ?? {}
-}
+const mcp = (tool: string, toolArgs: Record<string, unknown> = {}) =>
+  mcpCall<Body>(app, env, USER, tool, toolArgs)
 
 /**
  * Drag `ids` into `tag` the way the board's drop handler does — the batch endpoint.

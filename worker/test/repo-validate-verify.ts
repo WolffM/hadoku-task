@@ -20,7 +20,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeHeaders } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const app = createTaskHandler()
@@ -63,14 +63,7 @@ async function validate(
   if (opts.token) env.GITHUB_READ_TOKEN = opts.token
   const res = await app.request(
     `http://localhost/task/api/repos/validate?repo=${encodeURIComponent(repo)}`,
-    {
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': opts.tier ?? 'friend',
-        'X-User-Key': 'user-key',
-        'X-User-Id': 'user-uid'
-      }
-    },
+    { headers: edgeHeaders({ key: 'user-key', id: 'user-uid', tier: opts.tier ?? 'friend' }) },
     env
   )
   return { status: res.status, json: (await res.json()) as Body }

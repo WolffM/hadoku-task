@@ -9,10 +9,11 @@
  *
  * Runs after runClaimProtocol and inherits the board it left behind.
  */
+import { edgeRequest } from '../lib/harness'
 import { type Ctx, type Res } from './agent-claim-context'
 
 export async function runAgentSurface(ctx: Ctx) {
-  const { req, mcp, check, section, tag, app, env, EDGE_SECRET } = ctx
+  const { req, mcp, check, section, tag, app, env } = ctx
   // Scratch response, reassigned per assertion — never read before it is set.
   let r: Res
 
@@ -227,17 +228,12 @@ export async function runAgentSurface(ctx: Ctx) {
   // ---------------------------------------------------------------------
   // A service-tier request goes THROUGH the throttle (unlike friend/admin, which
   // bypass) but is far under the 600/min ceiling, so normal operation is allowed.
-  const svc = await app.request(
-    'http://localhost/task/api/tasks?boardId=auto',
-    {
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': 'service',
-        'X-User-Key': 'svc-key',
-        'X-User-Id': 'svc-uid'
-      }
-    },
-    env
+  const svc = await edgeRequest(
+    app,
+    env,
+    { key: 'svc-key', id: 'svc-uid', tier: 'service' },
+    'GET',
+    '/task/api/tasks?boardId=auto'
   )
   check(
     'a service-tier request under the ceiling → 200 (not blacklisted like public)',

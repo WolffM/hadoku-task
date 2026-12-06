@@ -6,6 +6,7 @@
  * of one 607-line `main` is only safe because they communicate through the
  * worker's persisted state rather than through JavaScript locals.
  */
+import type { TestApp } from '../lib/harness'
 
 export interface Body {
   token?: string
@@ -56,7 +57,6 @@ export interface Ctx {
   /** Backdate a lease in D1 so expiry can be asserted without waiting it out. */
   forceExpire: (taskId: string) => void
   /** The worker itself, for the one section that must set its own tier header. */
-  app: { request: (url: string, init: RequestInit, env: unknown) => Promise<Response> }
+  app: TestApp
   env: Record<string, unknown>
-  EDGE_SECRET: string
 }

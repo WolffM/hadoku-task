@@ -26,7 +26,15 @@
 import { createTaskHandler } from '../src/index'
 import { eraseAccountData } from '../src/account-erase'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, makeKV, makeSessionsKV, run } from './lib/harness'
+import {
+  EDGE_SECRET,
+  MIGRATION,
+  check,
+  makeKV,
+  makeSessionsKV,
+  run,
+  edgeRequest
+} from './lib/harness'
 
 const CDN_UPLOAD = 'https://hadoku.me/cdn/api/upload'
 const TASK_SERVICE_KEY = 'task-service-key'
@@ -94,33 +102,8 @@ async function req(
   raw?: Uint8Array,
   envOverride?: Record<string, unknown>
 ) {
-  const headers: Record<string, string> = {
-    'X-Edge-Auth': EDGE_SECRET,
-    'X-Hadoku-Tier': user.tier,
-    'X-User-Key': user.key,
-    'Content-Type': raw ? 'application/octet-stream' : 'application/json'
-  }
-  if (user.id) headers['X-User-Id'] = user.id
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers,
-      body: raw
-        ? (raw as unknown as RequestInit['body'])
-        : body !== undefined
-          ? JSON.stringify(body)
-          : undefined
-    },
-    envOverride ?? env
-  )
-  let json: Json = {}
-  try {
-    json = await res.clone().json()
-  } catch {
-    json = { error: await res.text() }
-  }
-  return { status: res.status, json }
+  const r = await edgeRequest<Json>(app, envOverride ?? env, user, method, path, raw ?? body)
+  return { status: r.status, json: (r.json ?? { error: r.text }) as Json }
 }
 
 const section = (t: string) => console.log(`\n${t}`)

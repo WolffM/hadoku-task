@@ -23,7 +23,16 @@
 import { createTaskHandler } from '../src/index'
 import { ERASED_TABLES, type ErasedCounts } from '../src/account-erase'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, makeSessionsKV, run } from './lib/harness'
+import {
+  EDGE_SECRET,
+  MIGRATION,
+  check,
+  section,
+  makeKV,
+  makeSessionsKV,
+  run,
+  edgeRequest
+} from './lib/harness'
 
 const PATH = '/task/api/_account/erase'
 
@@ -95,17 +104,7 @@ async function call(
 
 /** As a signed-in user through the edge (friend tier, so they may share). */
 const as = (u: User, method: string, path: string, body?: unknown) =>
-  call(
-    method,
-    path,
-    {
-      'X-Edge-Auth': EDGE_SECRET,
-      'X-Hadoku-Tier': 'friend',
-      'X-User-Key': u.key,
-      'X-User-Id': u.id
-    },
-    body
-  )
+  edgeRequest<Body>(app, env, u, method, path, body)
 
 /** Exactly what edge-router's eraseMemberData sends. */
 const edgeErase = (userId: string) =>

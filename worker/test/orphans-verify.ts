@@ -15,7 +15,7 @@
  */
 import { checkIntegrity, createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeRequest } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const env = { TASKS_KV: makeKV(), DB: d1, EDGE_AUTH_SECRET: EDGE_SECRET } as Record<string, unknown>
@@ -27,30 +27,8 @@ interface Orphans {
   sentinelRows: number
 }
 
-async function req(
-  tier: string,
-  userId: string,
-  method: string,
-  path: string,
-  body?: unknown
-): Promise<{ status: number; json: unknown }> {
-  const res = await app.request(
-    'http://localhost' + path,
-    {
-      method,
-      headers: {
-        'X-Edge-Auth': EDGE_SECRET,
-        'X-Hadoku-Tier': tier,
-        'X-User-Key': `key-${userId}`,
-        'X-User-Id': userId,
-        'Content-Type': 'application/json'
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    },
-    env
-  )
-  return { status: res.status, json: await res.json() }
-}
+const req = (tier: string, userId: string, method: string, path: string, body?: unknown) =>
+  edgeRequest<unknown>(app, env, { key: `key-${userId}`, id: userId, tier }, method, path, body)
 
 const orphans = async () =>
   (await req('admin', 'admin-uid', 'GET', '/task/api/admin/orphans')).json as Orphans

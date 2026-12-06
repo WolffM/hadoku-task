@@ -15,7 +15,7 @@
 import { TIER_RANK } from '@wolffm/worker-utils'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeRequest } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const env = {
@@ -31,35 +31,15 @@ interface Caller {
   userId?: string
 }
 
-async function req(
-  who: Caller,
-  method: string,
-  path: string,
-  body?: unknown
-): Promise<{ status: number; json: Record<string, unknown> | null }> {
-  const headers: Record<string, string> = {
-    'X-Edge-Auth': EDGE_SECRET,
-    'X-Hadoku-Tier': who.tier,
-    'Content-Type': 'application/json'
-  }
-  if (who.userId) {
-    headers['X-User-Key'] = `key-${who.userId}`
-    headers['X-User-Id'] = who.userId
-  }
-  const res = await app.request(
-    'http://localhost' + path,
-    { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined },
-    env
+const req = (who: Caller, method: string, path: string, body?: unknown) =>
+  edgeRequest(
+    app,
+    env,
+    who.userId ? { key: `key-${who.userId}`, id: who.userId, tier: who.tier } : { tier: who.tier },
+    method,
+    path,
+    body
   )
-  let json: Record<string, unknown> | null = null
-  try {
-    json = (await res.clone().json()) as Record<string, unknown>
-  } catch {
-    // Not JSON (openapi.json is, health is) — callers only read status then.
-    json = null
-  }
-  return { status: res.status, json }
-}
 
 const ANON: Caller = { tier: 'public' }
 // A guest is an account the visitor made; verifying it makes it a member.
