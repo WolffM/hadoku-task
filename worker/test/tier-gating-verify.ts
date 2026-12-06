@@ -17,7 +17,7 @@
  */
 import { TIER_RANK } from '@wolffm/worker-utils'
 import { createTaskHandler } from '../src/index'
-import { EDGE_SECRET, check, section, makeKV, run } from './lib/harness'
+import { EDGE_SECRET, check, section, run, workerEnv } from './lib/harness'
 
 // Minimal D1 stub — these routes are gated before they reach storage.
 function makeD1() {
@@ -33,7 +33,7 @@ function makeD1() {
 const app = createTaskHandler()
 
 function envFor() {
-  return { TASKS_KV: makeKV(), DB: makeD1(), EDGE_AUTH_SECRET: EDGE_SECRET }
+  return workerEnv(makeD1())
 }
 
 /**

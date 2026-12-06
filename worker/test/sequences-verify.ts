@@ -26,15 +26,7 @@
 import { createTaskHandler } from '../src/index'
 import { eraseAccountData } from '../src/account-erase'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import {
-  EDGE_SECRET,
-  MIGRATION,
-  check,
-  makeKV,
-  makeSessionsKV,
-  run,
-  edgeRequest
-} from './lib/harness'
+import { MIGRATION, check, makeSessionsKV, run, edgeRequest, workerEnv } from './lib/harness'
 
 const CDN_UPLOAD = 'https://hadoku.me/cdn/api/upload'
 const TASK_SERVICE_KEY = 'task-service-key'
@@ -52,17 +44,13 @@ const VIEWER: User = { key: 'viewer-key', id: 'viewer-uid', tier: 'friend' }
 const ADMIN: User = { key: 'admin-key', id: 'admin-uid', tier: 'admin' }
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
-const env = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1',
+const env = workerEnv(d1, {
   CDN_PUBLIC_BASE: 'https://cdn.test',
   SESSIONS_KV: makeSessionsKV({
     [VIEWER.key]: { userId: VIEWER.id as string, name: 'Viewer', tier: 'friend' },
     [OTHER.key]: { userId: OTHER.id as string, name: 'Other', tier: 'friend' }
   })
-} as Record<string, unknown>
+})
 const app = createTaskHandler()
 
 // ── A fake CDN at the real upload URL ─────────────────────────────────────────

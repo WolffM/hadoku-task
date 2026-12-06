@@ -1,7 +1,7 @@
 /**
  * T3 notes runtime verification.
  *
- * Boots the REAL worker (createTaskHandler) with TASK_STORAGE=d1 against a REAL
+ * Boots the REAL worker (createTaskHandler) against a REAL
  * SQLite DB from the prod migration, and proves the §6 notes contract over HTTP:
  *
  *   - create_task with `notes` persists it; GET returns it.
@@ -15,17 +15,11 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeRequest } from './lib/harness'
+import { MIGRATION, check, section, run, edgeRequest, workerEnv } from './lib/harness'
 
 function makeEnv() {
   const d1: FakeD1 = makeSqliteD1(MIGRATION)
-  return {
-    TASKS_KV: makeKV(),
-    DB: d1,
-    EDGE_AUTH_SECRET: EDGE_SECRET,
-    TASK_STORAGE: 'd1',
-    TASK_STORAGE_PRUNE_KV: '1'
-  } as Record<string, unknown>
+  return workerEnv(d1)
 }
 
 const app = createTaskHandler()

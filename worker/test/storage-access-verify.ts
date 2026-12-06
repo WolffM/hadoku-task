@@ -15,15 +15,10 @@
 import { TIER_RANK } from '@wolffm/worker-utils'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeRequest } from './lib/harness'
+import { MIGRATION, check, section, makeKV, run, edgeRequest, workerEnv } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
-const env = {
-  TASKS_KV: makeKV(),
-  SESSIONS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET
-} as Record<string, unknown>
+const env = workerEnv(d1, { SESSIONS_KV: makeKV() })
 const app = createTaskHandler()
 
 interface Caller {

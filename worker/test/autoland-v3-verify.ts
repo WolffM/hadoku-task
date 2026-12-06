@@ -35,15 +35,10 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, makeKV, run, edgeRequest, mcpCall } from './lib/harness'
+import { MIGRATION, check, run, edgeRequest, mcpCall, workerEnv } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
-const env = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1'
-} as Record<string, unknown>
+const env = workerEnv(d1)
 const app = createTaskHandler()
 
 const OWNER = { key: 'owner-key', id: 'owner-uid' }

@@ -43,14 +43,14 @@
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
 import {
-  EDGE_SECRET,
   MIGRATION,
   check,
   section,
-  makeKV,
   run,
   edgeRequest,
-  mcpCall
+  mcpCall,
+  storedTaskTag,
+  workerEnv
 } from './lib/harness'
 
 // THE BOARD'S REPO AND THE RUNNER'S REPO MUST DIFFER HERE. They used to be one
@@ -142,14 +142,10 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
 /** The worker's one GitHub binding, mutated in place to test the unconfigured case. */
-const env = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1',
+const env = workerEnv(d1, {
   HADOKU_SERVICE_KEY: SERVICE_KEY,
   AUTOMATION_RUNNER_REPO: RUNNER_REPO
-} as Record<string, unknown>
+})
 
 const app = createTaskHandler()
 
@@ -189,13 +185,7 @@ function drag(
     : req('POST', `/task/api/boards/${board}/tasks/batch/update-tags`, { updates })
 }
 
-/** The PERSISTED tag, read out of SQLite rather than echoed by a response. */
-function storedTag(id: string): string {
-  const row = d1.__raw
-    .prepare('SELECT tag FROM tasks WHERE user_id = ? AND id = ?')
-    .get(USER.id, id) as { tag: string | null } | undefined
-  return row?.tag ?? ''
-}
+const storedTag = (id: string) => storedTaskTag(d1, USER.id, id)
 
 /** Dispatches sent since the last reset, then clear. */
 function drained(): Sent[] {

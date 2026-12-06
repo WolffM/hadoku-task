@@ -12,6 +12,7 @@
  * its JUnit report, and a harness exits non-zero on any ✗.
  */
 import { join } from 'node:path'
+import type { FakeD1 } from './d1-sqlite'
 
 /** The X-Edge-Auth value every harness env binds as EDGE_AUTH_SECRET. */
 export const EDGE_SECRET = 'test-edge-secret'
@@ -112,6 +113,18 @@ export function makeSessionsKV(entries: Record<string, SessionRecord>) {
     async put() {},
     async delete() {}
   }
+}
+
+/**
+ * The bindings every harness's worker gets — a fresh TASKS_KV, the D1 it is
+ * handed and the edge secret — plus its own. Boards and tasks live in D1 only;
+ * the old TASK_STORAGE flags are read by nothing.
+ */
+export function workerEnv(
+  d1: unknown,
+  extra: Record<string, unknown> = {}
+): Record<string, unknown> {
+  return { TASKS_KV: makeKV(), DB: d1, EDGE_AUTH_SECRET: EDGE_SECRET, ...extra }
 }
 
 // ---------------------------------------------------------------- requests
@@ -218,4 +231,14 @@ export async function mcpCall<R = McpResult>(
   })
   if (r.json === null) throw new Error(`MCP ${tool}: non-JSON reply ${r.status}: ${r.text}`)
   return r.json.result ?? ({} as R)
+}
+
+// ---------------------------------------------------------------- D1 reads
+
+/** A task's PERSISTED tag, read out of SQLite rather than echoed by a response. */
+export function storedTaskTag(d1: FakeD1, userId: string, taskId: string): string {
+  const row = d1.__raw
+    .prepare('SELECT tag FROM tasks WHERE user_id = ? AND id = ?')
+    .get(userId, taskId) as { tag: string | null } | undefined
+  return row?.tag ?? ''
 }

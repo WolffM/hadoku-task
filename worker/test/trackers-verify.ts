@@ -25,15 +25,7 @@ import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { eraseAccountData } from '../src/account-erase'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import {
-  EDGE_SECRET,
-  MIGRATION,
-  check,
-  makeKV,
-  makeSessionsKV,
-  run,
-  edgeRequest
-} from './lib/harness'
+import { MIGRATION, check, makeSessionsKV, run, edgeRequest, workerEnv } from './lib/harness'
 
 interface User {
   key: string
@@ -46,16 +38,12 @@ const VIEWER: User = { key: 'viewer-key', id: 'viewer-uid', tier: 'admin' }
 const FRIEND: User = { key: 'friend-key', id: 'friend-uid', tier: 'friend' }
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
-const env = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1',
+const env = workerEnv(d1, {
   SESSIONS_KV: makeSessionsKV({
     [ADMIN.key]: { userId: ADMIN.id, name: 'Admin', tier: 'admin' },
     [VIEWER.key]: { userId: VIEWER.id, name: 'Viewer', tier: 'admin' }
   })
-} as Record<string, unknown>
+})
 const app = createTaskHandler()
 
 interface Tracker {

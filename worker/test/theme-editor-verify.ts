@@ -20,7 +20,7 @@ import { createTaskHandler } from '../src/index'
 import { checkThemes, parseThemes } from '@wolffm/themes/contract'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
 import { FakeGitHub, type Files } from './lib/fake-github'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeHeaders } from './lib/harness'
+import { MIGRATION, check, section, run, edgeHeaders, workerEnv } from './lib/harness'
 
 const STYLE = 'themes/src/style.css'
 const PKGS = ['themes/package.json', 'task-ui-components/package.json', 'package.json']
@@ -77,12 +77,7 @@ async function call(
   path: string,
   opts: { tier?: string; token?: string | null; serviceKey?: null; body?: unknown } = {}
 ): Promise<{ status: number; json: Json }> {
-  const env: Record<string, unknown> = {
-    TASKS_KV: makeKV(),
-    DB: d1,
-    EDGE_AUTH_SECRET: EDGE_SECRET,
-    TASK_STORAGE: 'd1'
-  }
+  const env: Record<string, unknown> = workerEnv(d1)
   if (opts.token !== null) env.GITHUB_READ_TOKEN = opts.token ?? 'tok'
   if (opts.serviceKey !== null) env.HADOKU_SERVICE_KEY = 'task-service-key'
   const res = await app.request(

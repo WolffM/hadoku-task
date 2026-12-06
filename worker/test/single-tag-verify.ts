@@ -5,7 +5,7 @@
  * the UI is not the only writer: the REST API, the MCP tools and any agent all
  * reach the same handlers, so a two-token tag string sent straight to the
  * backend would have persisted and shown up on a card as two tags. This boots
- * the REAL worker (createTaskHandler) with TASK_STORAGE=d1 against a REAL
+ * the REAL worker (createTaskHandler) against a REAL
  * SQLite DB built from the prod migrations, and proves over HTTP that:
  *
  *   - POST with "a b" stores ONE tag, the LAST one — the last tag applied wins
@@ -23,7 +23,15 @@ import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeRequest } from './lib/harness'
+import {
+  MIGRATION,
+  check,
+  section,
+  run,
+  edgeRequest,
+  storedTaskTag,
+  workerEnv
+} from './lib/harness'
 
 const USER = 'sess-single-tag-user'
 
@@ -31,13 +39,7 @@ let d1: FakeD1
 
 function makeEnv() {
   d1 = makeSqliteD1(MIGRATION)
-  return {
-    TASKS_KV: makeKV(),
-    DB: d1,
-    EDGE_AUTH_SECRET: EDGE_SECRET,
-    TASK_STORAGE: 'd1',
-    TASK_STORAGE_PRUNE_KV: '1'
-  } as Record<string, unknown>
+  return workerEnv(d1)
 }
 
 const app = createTaskHandler()
@@ -47,13 +49,7 @@ const CALLER = { key: USER, id: USER }
 const req = (env: unknown, method: string, path: string, body?: unknown) =>
   edgeRequest(app, env, CALLER, method, path, body)
 
-/** The PERSISTED tag, read out of SQLite rather than echoed by a response. */
-function storedTag(id: string): string {
-  const row = d1.__raw
-    .prepare('SELECT tag FROM tasks WHERE user_id = ? AND id = ?')
-    .get(USER, id) as { tag: string | null } | undefined
-  return row?.tag ?? ''
-}
+const storedTag = (id: string) => storedTaskTag(d1, USER, id)
 
 async function main() {
   console.log('Single-tag invariant runtime verification')

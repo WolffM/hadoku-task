@@ -1,7 +1,7 @@
 /**
  * Board-calendar runtime verification (§9) + the two API fixes that shipped with it.
  *
- * Boots the REAL worker (TASK_STORAGE=d1) against a REAL SQLite DB and drives it
+ * Boots the REAL worker against a REAL SQLite DB and drives it
  * as four users at DIFFERENT TIERS — that tier spread is the point of §4 below.
  * Proves:
  *
@@ -25,30 +25,25 @@
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
 import {
-  EDGE_SECRET,
   MIGRATION,
   check,
   section,
-  makeKV,
   makeSessionsKV,
   run,
   edgeRequest,
   mcpCall,
-  type McpResult
+  type McpResult,
+  workerEnv
 } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
-const env = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1',
+const env = workerEnv(d1, {
   SESSIONS_KV: makeSessionsKV({
     'contact-key': { userId: 'contact-uid', name: 'ContactApi', tier: 'service' },
     'reader-key': { userId: 'reader-uid', name: 'Reader', tier: 'friend' }
   })
-} as Record<string, unknown>
+})
 
 const app = createTaskHandler()
 

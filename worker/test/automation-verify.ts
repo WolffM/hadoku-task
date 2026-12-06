@@ -36,11 +36,7 @@ import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
-const env = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1',
+const env = workerEnv(d1, {
   SESSIONS_KV: makeSessionsKV({
     'contrib-key': { userId: 'contrib-uid' },
     // The automation runner's real prod identity (§7): the name auto-share resolves.
@@ -54,7 +50,7 @@ const env = {
     // with an underscore, which a hyphen-only trim would fail to resolve.
     'site-key': { userId: 'site-uid', name: 'site-service-key', tier: 'service' }
   })
-} as Record<string, unknown>
+})
 
 /**
  * Stub GitHub, so the reconcile's repo probe is deterministic and offline. Only
@@ -87,15 +83,14 @@ import { runCoreFlow } from './scenarios/automation-core'
 import { runShareGrants } from './scenarios/automation-grants'
 import { runReconcile } from './scenarios/automation-reconcile'
 import {
-  EDGE_SECRET,
   MIGRATION,
   check,
   section,
-  makeKV,
   makeSessionsKV,
   run,
   edgeRequest,
-  mcpCall
+  mcpCall,
+  workerEnv
 } from './lib/harness'
 
 const req = (user: User, method: string, path: string, body?: unknown) =>

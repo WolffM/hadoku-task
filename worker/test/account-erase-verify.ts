@@ -28,10 +28,10 @@ import {
   MIGRATION,
   check,
   section,
-  makeKV,
   makeSessionsKV,
   run,
-  edgeRequest
+  edgeRequest,
+  workerEnv
 } from './lib/harness'
 
 const PATH = '/task/api/_account/erase'
@@ -56,17 +56,14 @@ const RUNNER: User = {
 const LONER: User = { key: 'loner-key', id: 'd4444444-4444-4444-8444-444444444444', name: 'Loner' }
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
-const env = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
+const env = workerEnv(d1, {
   SESSIONS_KV: makeSessionsKV({
     [VICTIM.key]: { userId: VICTIM.id, name: VICTIM.name, tier: 'friend' },
     [FRIEND.key]: { userId: FRIEND.id, name: FRIEND.name, tier: 'friend' },
     [RUNNER.key]: { userId: RUNNER.id, name: RUNNER.name, tier: 'service' },
     [LONER.key]: { userId: LONER.id, name: LONER.name, tier: 'friend' }
   })
-} as Record<string, unknown>
+})
 
 const app = createTaskHandler()
 

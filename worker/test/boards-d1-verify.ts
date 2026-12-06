@@ -15,13 +15,13 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, makeKV, run, edgeRequest } from './lib/harness'
+import { MIGRATION, check, run, edgeRequest, workerEnv } from './lib/harness'
 
 function makeEnv() {
   const d1: FakeD1 = makeSqliteD1(MIGRATION)
   // TASKS_KV is still bound (prefs/session routes use it) but the boards/tasks
   // storage no longer reads or writes it — the D1 cutover is complete.
-  const env = { TASKS_KV: makeKV(), DB: d1, EDGE_AUTH_SECRET: EDGE_SECRET }
+  const env = workerEnv(d1)
   return { env, d1 }
 }
 

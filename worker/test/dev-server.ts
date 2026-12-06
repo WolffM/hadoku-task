@@ -159,7 +159,6 @@ const env = {
   SESSIONS_KV: sessionsKv,
   DB: d1,
   EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1',
   // Defaults to the local stub so the e2e specs are hermetic. Point it at a real
   // provider to smoke-test the live contract:
   //   DEV_PRESET_SOURCES='[{"id":"tenhands","label":"TenHands","url":"https://…"}]'

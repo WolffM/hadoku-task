@@ -20,7 +20,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeHeaders } from './lib/harness'
+import { MIGRATION, check, section, run, edgeHeaders, workerEnv } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const app = createTaskHandler()
@@ -54,12 +54,7 @@ async function validate(
   repo: string,
   opts: { tier?: string; token?: string } = {}
 ): Promise<{ status: number; json: Body }> {
-  const env: Record<string, unknown> = {
-    TASKS_KV: makeKV(),
-    DB: d1,
-    EDGE_AUTH_SECRET: EDGE_SECRET,
-    TASK_STORAGE: 'd1'
-  }
+  const env: Record<string, unknown> = workerEnv(d1)
   if (opts.token) env.GITHUB_READ_TOKEN = opts.token
   const res = await app.request(
     `http://localhost/task/api/repos/validate?repo=${encodeURIComponent(repo)}`,

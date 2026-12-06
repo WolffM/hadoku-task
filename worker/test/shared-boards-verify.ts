@@ -1,7 +1,7 @@
 /**
  * T5 shared-boards runtime verification — the SECURITY proof.
  *
- * Boots the REAL worker (TASK_STORAGE=d1) against a REAL SQLite DB with a mocked
+ * Boots the REAL worker against a REAL SQLite DB with a mocked
  * SESSIONS_KV registry, and drives it as THREE distinct users (owner, a
  * contributor, a readonly grantee) plus a stranger. Proves §7:
  *
@@ -20,26 +20,20 @@
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
 import {
-  EDGE_SECRET,
   MIGRATION,
   check,
   section,
-  makeKV,
   makeSessionsKV,
   run,
   edgeRequest,
   mcpCall,
-  type McpResult
+  type McpResult,
+  workerEnv
 } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
-const env = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1',
-  TASK_STORAGE_PRUNE_KV: '1',
+const env = workerEnv(d1, {
   SESSIONS_KV: makeSessionsKV({
     'contrib-key': { userId: 'contrib-uid', name: 'TenHands', tier: 'service' },
     'reader-key': { userId: 'reader-uid', name: 'Reader', tier: 'friend' },
@@ -47,7 +41,7 @@ const env = {
     // skipped by the name scan (retiredAt set), exactly like isNameTaken.
     'retired-key': { userId: 'contrib-uid', name: 'GhostName', tier: 'service', retiredAt: 123 }
   })
-} as Record<string, unknown>
+})
 
 const app = createTaskHandler()
 

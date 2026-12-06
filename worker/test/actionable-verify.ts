@@ -21,7 +21,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeHeaders } from './lib/harness'
+import { MIGRATION, check, section, run, edgeHeaders, workerEnv } from './lib/harness'
 
 const PRESETS_URL = 'https://tenhands.test/tenhands/automation/presets'
 const ACTIONABLE_PREFIX = 'https://tenhands.test/tenhands/api/taskauto/actionable'
@@ -72,11 +72,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   })
 }) as typeof fetch
 
-const env: Record<string, unknown> = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1',
+const env: Record<string, unknown> = workerEnv(d1, {
   AUTOMATION_PRESET_SOURCES: JSON.stringify([
     { id: 'tenhands', label: 'TenHands', url: PRESETS_URL }
   ]),
@@ -87,7 +83,7 @@ const env: Record<string, unknown> = {
   // body is the defect the identity model exists to prevent. See
   // docs/architecture/IDENTITY_MODEL.md (R5) in hadoku_site.
   SESSIONS_KV: makeRegistry()
-}
+})
 
 /** A stand-in for edge-router's `key:{rawKey}` registry. */
 function makeRegistry() {

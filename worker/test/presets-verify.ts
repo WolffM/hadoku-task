@@ -22,7 +22,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { EDGE_SECRET, MIGRATION, check, section, makeKV, run, edgeHeaders } from './lib/harness'
+import { MIGRATION, check, section, run, edgeHeaders, workerEnv } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const app = createTaskHandler()
@@ -93,13 +93,9 @@ interface SourceRow {
 }
 
 function envWith(sources: unknown): Record<string, unknown> {
-  return {
-    TASKS_KV: makeKV(),
-    DB: d1,
-    EDGE_AUTH_SECRET: EDGE_SECRET,
-    TASK_STORAGE: 'd1',
+  return workerEnv(d1, {
     ...(sources === undefined ? {} : { AUTOMATION_PRESET_SOURCES: JSON.stringify(sources) })
-  }
+  })
 }
 
 async function getPresets(

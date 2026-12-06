@@ -28,28 +28,22 @@
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
 import {
-  EDGE_SECRET,
   MIGRATION,
   check,
   section,
-  makeKV,
   makeSessionsKV,
   run,
-  edgeRequest
+  edgeRequest,
+  workerEnv
 } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
-const env = {
-  TASKS_KV: makeKV(),
-  DB: d1,
-  EDGE_AUTH_SECRET: EDGE_SECRET,
-  TASK_STORAGE: 'd1',
-  TASK_STORAGE_PRUNE_KV: '1',
+const env = workerEnv(d1, {
   SESSIONS_KV: makeSessionsKV({
     'contrib-key': { userId: 'contrib-uid', name: 'Helper', tier: 'friend' },
     'reader-key': { userId: 'reader-uid', name: 'Reader', tier: 'friend' }
   })
-} as Record<string, unknown>
+})
 
 const app = createTaskHandler()
 
