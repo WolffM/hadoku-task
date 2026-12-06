@@ -1,6 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page, APIRequestContext } from '@playwright/test'
-import { API, apiUp, signIn } from './helpers/stack'
+import { API, apiUp, createAutomationBoard, signIn } from './helpers/stack'
 
 /**
  * A real lane drag must reach the endpoint that wakes the runner.
@@ -26,35 +26,6 @@ import { API, apiUp, signIn } from './helpers/stack'
  * Requires the local API stack (`node scripts/dev-api.mjs`); skipped when it
  * isn't up, like the other server-path specs.
  */
-
-/**
- * An automation board of this test's own, wired to a repo. Driven through the API
- * rather than the picker: activation is permanent and the dev stack shares one
- * in-memory DB for the whole run.
- */
-async function createBoard(request: APIRequestContext, id: string) {
-  await request.post(`${API}/boards`, { data: { id, name: id } })
-  expect(
-    (await request.post(`${API}/boards/${id}/repo`, { data: { repo: 'WolffM/tenhands' } })).ok()
-  ).toBe(true)
-
-  const presets = await (await request.get(`${API}/automation/presets`)).json()
-  const preset = presets.presets.find((p: { schemaId: string }) => p.schemaId === 'tenhands-simple')
-  const input = {
-    schemaId: preset.schemaId,
-    schemaVersion: preset.schemaVersion,
-    lanes: preset.lanes
-  }
-  const preview = await (
-    await request.post(`${API}/boards/${id}/activate-automation`, {
-      data: { ...input, dryRun: true }
-    })
-  ).json()
-  const applied = await request.post(`${API}/boards/${id}/activate-automation`, {
-    data: { ...input, expectedDigest: preview.preview.digest }
-  })
-  expect(applied.ok()).toBe(true)
-}
 
 /**
  * Wait for THIS board's own card, not `.task-app__item` at large: the previously
@@ -86,7 +57,10 @@ test.describe('a lane drag wakes the runner', () => {
       .testId.replace(/[^a-z0-9]/gi, '')
       .slice(0, 8)}`
     boardId = `drag-${unique}`
-    await createBoard(request, boardId)
+    await createAutomationBoard(request, boardId, {
+      preset: 'tenhands-simple',
+      repo: 'WolffM/tenhands'
+    })
     // The card under test starts untagged, in the Inbox, so the drop is a real
     // lane change. The seed already sits in `todo` — without it the lane holds
     // nothing and renders no column to drop onto.

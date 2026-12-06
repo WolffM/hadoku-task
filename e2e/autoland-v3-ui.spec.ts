@@ -1,6 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page, APIRequestContext } from '@playwright/test'
-import { API, apiUp, signIn } from './helpers/stack'
+import { API, apiUp, createAutomationBoard, openBoard, signIn } from './helpers/stack'
 
 /**
  * The autoland v3 card + popout surface, end to end in a real browser.
@@ -34,42 +34,6 @@ Cache the lookups.
 - Should the TTL apply to negative lookups too?
 - [ ] Approve this plan
 `
-
-async function createAutomationBoard(request: APIRequestContext, id: string) {
-  await request.post(`${API}/boards`, { data: { id, name: id } })
-  const presets = await (await request.get(`${API}/automation/presets`)).json()
-  const preset = presets.presets.find((p: { schemaId: string }) => p.schemaId === 'tenhands')
-  const input = {
-    schemaId: preset.schemaId,
-    schemaVersion: preset.schemaVersion,
-    lanes: preset.lanes
-  }
-  const preview = await (
-    await request.post(`${API}/boards/${id}/activate-automation`, {
-      data: { ...input, dryRun: true }
-    })
-  ).json()
-  const applied = await request.post(`${API}/boards/${id}/activate-automation`, {
-    data: { ...input, digest: preview.preview.digest }
-  })
-  expect(applied.ok()).toBe(true)
-}
-
-/**
- * Open this test's board and wait for ITS task, addressed by id.
- *
- * Not `.task-app__item` first-visible, and not a title filter. Board selection
- * persists, so `goto('/')` lands on whatever board was last active — which, with
- * user-scoped prefs shared across the whole run, can be another worker's board.
- * Every board here seeds a task with the same title, so a title filter happily
- * matches the WRONG board's card and the spec then asserts against someone
- * else's state. The task id carries the board id, so it cannot collide.
- */
-async function openBoard(page: Page, boardId: string) {
-  await page.goto('/')
-  await page.getByRole('button', { name: boardId, exact: true }).click()
-  await planCard(page, boardId).waitFor({ state: 'visible', timeout: 10000 })
-}
 
 const planCard = (page: Page, boardId: string) =>
   page.locator(`.task-app__item[data-task-id="${boardId}-plan"]`)
@@ -116,7 +80,7 @@ test.describe('autoland v3 card surface', () => {
       }
     })
     await signIn(page)
-    await openBoard(page, boardId)
+    await openBoard(page, boardId, `${boardId}-plan`)
   })
 
   test('a task-list item renders as a checkbox, and ticking it writes `- [x]`', async ({
@@ -217,7 +181,7 @@ test.describe('autoland v3 card surface', () => {
     })
     expect(released.ok()).toBe(true)
 
-    await openBoard(page, boardId)
+    await openBoard(page, boardId, `${boardId}-plan`)
     const chip = planCard(page, boardId).locator('.task-app__status-chip')
     await expect(chip).toBeVisible()
     await expect(chip).toHaveClass(/task-app__status-chip--blocked/)
@@ -241,13 +205,13 @@ test.describe('autoland v3 card surface', () => {
       })
     ).json()
 
-    await openBoard(page, boardId)
+    await openBoard(page, boardId, `${boardId}-plan`)
     await expect(planCard(page, boardId).locator('.task-app__item-claimed')).toBeVisible()
 
     await request.post(`${API}/agent/release`, {
       data: { board: boardId, taskId: `${boardId}-plan`, token: claim.token, lane: 'plan-review' }
     })
-    await openBoard(page, boardId)
+    await openBoard(page, boardId, `${boardId}-plan`)
     await expect(planCard(page, boardId).locator('.task-app__item-claimed')).toHaveCount(0)
   })
 })

@@ -1,6 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
-import type { Page, APIRequestContext } from '@playwright/test'
-import { API, apiUp, signIn } from './helpers/stack'
+import type { Page } from '@playwright/test'
+import { API, apiUp, createAutomationBoard, openBoard, signIn } from './helpers/stack'
 
 /**
  * "Automate open items" (§5.6), end to end in a real browser.
@@ -20,28 +20,6 @@ import { API, apiUp, signIn } from './helpers/stack'
  * playwright.config.ts): the real worker and the provider stub, which serves
  * the two issues and one PR asserted below. Skipped when it isn't up.
  */
-
-/**
- * An automation board wired to a repo, built through the API: activation is
- * permanent and the dev stack shares one in-memory DB for the whole run, so a
- * board driven through the picker would be already-activated on the next test.
- */
-async function createAutomationBoard(request: APIRequestContext, id: string, repo = 'WolffM/dev') {
-  await request.post(`${API}/boards`, { data: { id, name: id } })
-  const presets = await (await request.get(`${API}/automation/presets`)).json()
-  const preset = presets.presets.find((p: { schemaId: string }) => p.schemaId === 'tenhands-simple')
-  const applied = await request.post(`${API}/boards/${id}/activate-automation`, {
-    data: { schemaId: preset.schemaId, schemaVersion: preset.schemaVersion, lanes: preset.lanes }
-  })
-  expect(applied.ok()).toBe(true)
-  expect((await request.post(`${API}/boards/${id}/repo`, { data: { repo } })).ok()).toBe(true)
-}
-
-async function openBoard(page: Page, boardId: string) {
-  await page.goto('/')
-  await page.waitForSelector('h1.app-header__title', { timeout: 15000 })
-  await page.getByRole('button', { name: boardId, exact: true }).click()
-}
 
 const automateBtn = (page: Page) => page.locator('.task-app__filter-automate')
 const cards = (page: Page) => page.locator('.task-app__item')
@@ -64,7 +42,7 @@ test.describe('Automate open items', () => {
     request
   }) => {
     const board = uniqueId('automate')
-    await createAutomationBoard(request, board)
+    await createAutomationBoard(request, board, { preset: 'tenhands-simple', repo: 'WolffM/dev' })
     await openBoard(page, board)
 
     // The stub publishes three actionable items; none has a task yet.
@@ -115,7 +93,7 @@ test.describe('Automate open items', () => {
     request
   }) => {
     const board = uniqueId('dedupe')
-    await createAutomationBoard(request, board)
+    await createAutomationBoard(request, board, { preset: 'tenhands-simple', repo: 'WolffM/dev' })
     // Two of the three items already have tasks, one of them completed: finished
     // work must not come back round as something still to automate.
     expect(
@@ -166,7 +144,7 @@ test.describe('Automate open items', () => {
 
     // An automation board with NO repo: nothing to scan.
     const noRepo = uniqueId('norepo')
-    await createAutomationBoard(request, noRepo, '')
+    await createAutomationBoard(request, noRepo, { preset: 'tenhands-simple' })
     await openBoard(page, noRepo)
     await expect(page.locator('.task-app__filters')).toBeVisible({ timeout: 15000 })
     await expect(automateBtn(page)).toHaveCount(0)

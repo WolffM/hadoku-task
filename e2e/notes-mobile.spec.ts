@@ -1,6 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
-import type { Page, APIRequestContext, CDPSession } from '@playwright/test'
-import { API, apiUp, signIn } from './helpers/stack'
+import type { Page, CDPSession } from '@playwright/test'
+import { API, apiUp, createAutomationBoard, signIn } from './helpers/stack'
 
 /**
  * The notes popout on a phone.
@@ -52,40 +52,6 @@ One component, one stylesheet.
  * overlap each other and the one you want stops being clickable.
  */
 const BOARD_ID = 'notesmobile'
-
-async function createAutomationBoard(request: APIRequestContext, id: string) {
-  const existing = await (await request.get(`${API}/boards`)).json()
-  const boards = existing.boards ?? existing
-  if (Array.isArray(boards) && boards.some((b: { id: string }) => b.id === id)) return
-
-  await request.post(`${API}/boards`, { data: { id, name: id } })
-
-  const presets = await (await request.get(`${API}/automation/presets`)).json()
-  const preset = presets.presets.find((p: { schemaId: string }) => p.schemaId === 'tenhands')
-  const input = {
-    schemaId: preset.schemaId,
-    schemaVersion: preset.schemaVersion,
-    lanes: preset.lanes
-  }
-
-  // The file runs fullyParallel and every test seeds the same board for the same
-  // user, so two workers can both find it missing and both take a digest; the
-  // one that applies second gets 409 DIGEST_MISMATCH. Re-applying the same
-  // lanes to an automated board is allowed, so a fresh digest settles it.
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const preview = await (
-      await request.post(`${API}/boards/${id}/activate-automation`, {
-        data: { ...input, dryRun: true }
-      })
-    ).json()
-    const applied = await request.post(`${API}/boards/${id}/activate-automation`, {
-      data: { ...input, digest: preview.preview.digest }
-    })
-    if (applied.ok()) return
-    expect(applied.status(), await applied.text()).toBe(409)
-  }
-  throw new Error(`activate-automation on ${id} kept losing the digest race`)
-}
 
 async function boxOf(locator: ReturnType<Page['locator']>) {
   const box = await locator.boundingBox()

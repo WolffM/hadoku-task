@@ -1,7 +1,8 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
-import type { Page, APIRequestContext } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { pointPrefsAtLocalStack } from './helpers/prefs'
-import { API, apiUp, signIn } from './helpers/stack'
+import { API, apiUp, createAutomationBoard, openBoardAsDevUser } from './helpers/stack'
+import { card } from './helpers/tasks'
 
 /**
  * An automation board hides its empty lanes — including AFTER a drag.
@@ -23,44 +24,6 @@ import { API, apiUp, signIn } from './helpers/stack'
  * Needs the local API stack (`node scripts/dev-api.mjs`) for a real activated
  * board; skips itself when that isn't up.
  */
-
-interface Lane {
-  tag: string
-  editableBy: 'user' | 'agent'
-}
-
-/** Activate a board of this test's own — activation is permanent and the dev DB is shared. */
-async function createAutomationBoard(request: APIRequestContext, id: string): Promise<Lane[]> {
-  await request.post(`${API}/boards`, { data: { id, name: id } })
-
-  const presets = await (await request.get(`${API}/automation/presets`)).json()
-  const preset = presets.presets.find((p: { schemaId: string }) => p.schemaId === 'tenhands-simple')
-  const input = {
-    schemaId: preset.schemaId,
-    schemaVersion: preset.schemaVersion,
-    lanes: preset.lanes
-  }
-  const preview = await (
-    await request.post(`${API}/boards/${id}/activate-automation`, {
-      data: { ...input, dryRun: true }
-    })
-  ).json()
-  const applied = await request.post(`${API}/boards/${id}/activate-automation`, {
-    data: { ...input, expectedDigest: preview.preview.digest }
-  })
-  expect(applied.ok()).toBe(true)
-
-  return preset.lanes as Lane[]
-}
-
-/**
- * `:not(.drag-image)` matters: the drag image is a full clone of the card parked
- * off-screen on `document.body`, so a leaked one is a second match for every card
- * selector — and having no layout, it turns a clean assertion into a boundingBox
- * timeout.
- */
-const card = (page: Page, title: string) =>
-  page.locator('.task-app__item:not(.drag-image)', { hasText: title }).first()
 
 const column = (page: Page, tag: string) =>
   page.locator('.task-app__tag-column').filter({ has: page.locator(`h3:text-is("#${tag}")`) })
@@ -160,7 +123,7 @@ test.describe('automation board: empty lanes', () => {
     // playwright invocation, so a deterministic id would find the board — and the
     // already-moved task — still there.
     boardId = `lanes-${test.info().testId.replace(/[^a-z0-9]/gi, '')}-${Date.now().toString(36)}`
-    const declared = await createAutomationBoard(request, boardId)
+    const declared = await createAutomationBoard(request, boardId, { preset: 'tenhands-simple' })
     lanes = declared.map(l => l.tag)
     expect(lanes.length).toBeGreaterThan(2)
     // Not just any empty lane: a move into an AGENT lane is refused and rolled
@@ -177,10 +140,7 @@ test.describe('automation board: empty lanes', () => {
     }
 
     await pointPrefsAtLocalStack(page)
-    await signIn(page)
-    await page.goto('/')
-    await page.getByRole('button', { name: boardId, exact: true }).click()
-    await expect(card(page, 'Seeded in lane one')).toBeVisible({ timeout: 10000 })
+    await openBoardAsDevUser(page, boardId, `${boardId}-seed`)
     await page.waitForLoadState('networkidle')
   })
 

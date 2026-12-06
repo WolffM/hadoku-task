@@ -1,7 +1,8 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
-import type { Page, APIRequestContext } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { pointPrefsAtLocalStack } from './helpers/prefs'
-import { API, apiUp, signIn } from './helpers/stack'
+import { API, apiUp, createAutomationBoard, openBoardAsDevUser } from './helpers/stack'
+import { addTask, card } from './helpers/tasks'
 
 /**
  * A completed task stays in ITS OWN lane until its grace window closes.
@@ -15,17 +16,6 @@ import { API, apiUp, signIn } from './helpers/stack'
  *
  * Public mode: no backend, no secrets.
  */
-
-async function addTask(page: Page, input: string) {
-  const field = page.locator('.task-app__input')
-  await field.fill(input)
-  await field.press('Enter')
-  const title = input.replace(/#\S+/g, '').trim()
-  await expect(page.locator('.task-app__item', { hasText: title })).toBeVisible()
-}
-
-const card = (page: Page, title: string) =>
-  page.locator('.task-app__item', { hasText: title }).first()
 
 const column = (page: Page, tag: string) =>
   page.locator('.task-app__tag-column').filter({ has: page.locator(`h3:text-is("#${tag}")`) })
@@ -109,31 +99,6 @@ test.describe('Completed tasks keep their lane', () => {
  * plan-review.spec.ts.
  */
 
-/** Activate a board of this test's own — activation is permanent and the dev DB is shared. */
-async function createAutomationBoard(request: APIRequestContext, id: string): Promise<string[]> {
-  await request.post(`${API}/boards`, { data: { id, name: id } })
-
-  const presets = await (await request.get(`${API}/automation/presets`)).json()
-  const preset = presets.presets.find((p: { schemaId: string }) => p.schemaId === 'tenhands')
-  const input = {
-    schemaId: preset.schemaId,
-    schemaVersion: preset.schemaVersion,
-    lanes: preset.lanes
-  }
-
-  const preview = await (
-    await request.post(`${API}/boards/${id}/activate-automation`, {
-      data: { ...input, dryRun: true }
-    })
-  ).json()
-  const applied = await request.post(`${API}/boards/${id}/activate-automation`, {
-    data: { ...input, digest: preview.preview.digest }
-  })
-  expect(applied.ok()).toBe(true)
-
-  return (preset.lanes as Array<{ tag: string }>).map(l => l.tag)
-}
-
 test.describe('Completed tasks keep their lane: automation board', () => {
   let boardId: string
   let laneTag: string
@@ -145,7 +110,7 @@ test.describe('Completed tasks keep their lane: automation board', () => {
     // reuse the board AND the task, so the ✓ (a toggle) would REOPEN yesterday's
     // completed task instead of completing a fresh one.
     boardId = `lane-${test.info().testId.replace(/[^a-z0-9]/gi, '')}-${Date.now().toString(36)}`
-    const lanes = await createAutomationBoard(request, boardId)
+    const lanes = (await createAutomationBoard(request, boardId)).map(l => l.tag)
     // The board's last declared lane — a terminal one, where finished work sits
     // and where the report came from. Read from the contract rather than named
     // here, so a preset change can't quietly point this at nothing.
@@ -155,9 +120,7 @@ test.describe('Completed tasks keep their lane: automation board', () => {
       data: { boardId, id: `${boardId}-done`, title: 'Landed work', tag: laneTag }
     })
     await pointPrefsAtLocalStack(page)
-    await signIn(page)
-    await page.goto('/')
-    await page.getByRole('button', { name: boardId, exact: true }).click()
+    await openBoardAsDevUser(page, boardId, `${boardId}-done`)
 
     // Wait for the board to SETTLE, not merely to paint: the load is cache-first
     // with a network revalidate behind it, and a click landing in that gap gets

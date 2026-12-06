@@ -1,6 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page, APIRequestContext } from '@playwright/test'
-import { API, apiUp, signIn } from './helpers/stack'
+import { API, apiUp, createAutomationBoard, openBoard, signIn } from './helpers/stack'
 
 /**
  * The plan-review surface (§6), end to end in a real browser.
@@ -42,34 +42,6 @@ Ship the review surface so a plan stops being read through a keyhole.
 One component, one stylesheet.
 `
 
-/**
- * A board of this test's own, driven through the API rather than the preset
- * picker — activation is permanent, and the dev stack keeps one in-memory DB for
- * the whole run, so a shared board would leave the next test somewhere else.
- */
-async function createAutomationBoard(request: APIRequestContext, id: string) {
-  await request.post(`${API}/boards`, { data: { id, name: id } })
-
-  const presets = await (await request.get(`${API}/automation/presets`)).json()
-  const preset = presets.presets.find((p: { schemaId: string }) => p.schemaId === 'tenhands')
-  const input = {
-    schemaId: preset.schemaId,
-    schemaVersion: preset.schemaVersion,
-    lanes: preset.lanes
-  }
-
-  // Preview-then-commit: the committing call has to echo the preview's digest.
-  const preview = await (
-    await request.post(`${API}/boards/${id}/activate-automation`, {
-      data: { ...input, dryRun: true }
-    })
-  ).json()
-  const applied = await request.post(`${API}/boards/${id}/activate-automation`, {
-    data: { ...input, digest: preview.preview.digest }
-  })
-  expect(applied.ok()).toBe(true)
-}
-
 async function createTask(
   request: APIRequestContext,
   boardId: string,
@@ -86,13 +58,6 @@ async function createTask(
   // fixture says, whatever the last one did to it.
   const reset = await request.patch(`${API}/${task.id}`, { data: { boardId, notes: task.notes } })
   expect(reset.ok()).toBe(true)
-}
-
-/** Open the board and wait for its lanes to render. */
-async function openBoard(page: Page, boardId: string) {
-  await page.goto('/')
-  await page.getByRole('button', { name: boardId, exact: true }).click()
-  await page.locator('.task-app__item').first().waitFor({ state: 'visible', timeout: 10000 })
 }
 
 const card = (page: Page, title: string) =>
@@ -150,7 +115,7 @@ test.describe('plan review', () => {
       notes: `## Questions\n\n_No open questions._\n\n— pass 1\n`
     })
     await signIn(page)
-    await openBoard(page, boardId)
+    await openBoard(page, boardId, `${boardId}-a`)
   })
 
   test('the card says how many questions are waiting, and only when some are', async ({ page }) => {
@@ -285,7 +250,7 @@ test.describe('plan review', () => {
       }
     })
     expect(patched.ok()).toBe(true)
-    await openBoard(page, boardId)
+    await openBoard(page, boardId, `${boardId}-a`)
     await expect(card(page, 'Plan under review').locator('.task-app__item-questions')).toHaveText(
       '2 open questions'
     )

@@ -1,6 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page, APIRequestContext } from '@playwright/test'
-import { API, apiUp } from './helpers/stack'
+import { API, apiUp, createAutomationBoard, openBoardAsDevUser } from './helpers/stack'
 
 /**
  * A drag the server refuses must be undone, and must say why.
@@ -20,30 +20,6 @@ import { API, apiUp } from './helpers/stack'
  * The 403 case is driven against the REAL worker, not a mocked response — that is
  * the one that must not regress. Requires `node scripts/dev-api.mjs`.
  */
-
-/** An automation board on the tenhands-simple preset: `todo`/`review` user, `working` agent. */
-async function createBoard(request: APIRequestContext, id: string) {
-  await request.post(`${API}/boards`, { data: { id, name: id } })
-  const presets = await (await request.get(`${API}/automation/presets`)).json()
-  const preset = presets.presets.find((p: { schemaId: string }) => p.schemaId === 'tenhands-simple')
-  const input = {
-    schemaId: preset.schemaId,
-    schemaVersion: preset.schemaVersion,
-    lanes: preset.lanes
-  }
-  const preview = await (
-    await request.post(`${API}/boards/${id}/activate-automation`, {
-      data: { ...input, dryRun: true }
-    })
-  ).json()
-  expect(
-    (
-      await request.post(`${API}/boards/${id}/activate-automation`, {
-        data: { ...input, expectedDigest: preview.preview.digest }
-      })
-    ).ok()
-  ).toBe(true)
-}
 
 /**
  * Drive the app's OWN drag protocol: one DataTransfer carried from `dragstart` on
@@ -100,19 +76,12 @@ test.describe('a refused lane drag', () => {
       .testId.replace(/[^a-z0-9]/gi, '')
       .slice(0, 6)}`
     taskId = `${boardId}-t`
-    await createBoard(request, boardId)
+    await createAutomationBoard(request, boardId, { preset: 'tenhands-simple' })
     expect(
       (await request.post(API, { data: { boardId, id: taskId, title: 'Refused move' } })).ok()
     ).toBe(true)
 
-    await page.addInitScript(() => {
-      localStorage.clear()
-      localStorage.setItem('hadoku_session_id', 'dev-uid')
-      localStorage.setItem('hadoku_user_type', 'friend')
-    })
-    await page.goto('/')
-    await page.getByRole('button', { name: boardId, exact: true }).click()
-    await page.locator('.task-app__item').first().waitFor({ state: 'visible', timeout: 10000 })
+    await openBoardAsDevUser(page, boardId, taskId)
   })
 
   test('into an agent lane: the real worker refuses, the card comes back, the toast says why', async ({

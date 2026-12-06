@@ -1,6 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { APIRequestContext } from '@playwright/test'
-import { API, apiUp } from './helpers/stack'
+import { API, apiUp, createAutomationBoard, signIn } from './helpers/stack'
 
 /**
  * "Your provider's contract has moved" (§5.5), end to end against the real worker.
@@ -32,38 +32,6 @@ async function providerLanes(req: APIRequestContext): Promise<unknown[]> {
 
 /** Unique per test AND per run — the dev stack's DB outlives a single run. */
 const boardId = (slug: string) => `pu-${slug}-${Date.now().toString(36)}`
-
-/**
- * A board activated at `schemaVersion`, with the given lanes. Activation is the
- * mandated dryRun → echo-digest → commit handshake, so this exercises the same
- * path a human does rather than writing D1 behind the route's back.
- */
-async function activate(
-  req: APIRequestContext,
-  id: string,
-  schemaVersion: number,
-  lanes: unknown[]
-) {
-  const created = await req.post(`${API}/boards`, {
-    headers: KEY,
-    data: { id, name: id }
-  })
-  expect(created.ok(), `board ${id} should be created`).toBeTruthy()
-
-  const payload = { schemaId: 'tenhands', schemaVersion, lanes }
-  const dry = await req.post(`${API}/boards/${id}/activate-automation`, {
-    headers: KEY,
-    data: { ...payload, dryRun: true }
-  })
-  expect(dry.ok(), 'dryRun should succeed').toBeTruthy()
-  const { preview } = (await dry.json()) as { preview: { digest: string } }
-
-  const commit = await req.post(`${API}/boards/${id}/activate-automation`, {
-    headers: KEY,
-    data: { ...payload, digest: preview.digest }
-  })
-  expect(commit.ok(), 'commit should succeed').toBeTruthy()
-}
 
 interface PresetUpdate {
   providerId: string
@@ -99,7 +67,10 @@ test.describe('Preset update detection', () => {
 
   test('flags a board left behind, and says applying it moves nothing', async ({ request }) => {
     const id = boardId('behind')
-    await activate(request, id, 0, await providerLanes(request))
+    await createAutomationBoard(request, id, {
+      headers: KEY,
+      schema: { schemaId: 'tenhands', schemaVersion: 0, lanes: await providerLanes(request) }
+    })
 
     const { board } = await readBoard(request, id)
     expect(board.presetUpdate).toBeDefined()
@@ -112,7 +83,10 @@ test.describe('Preset update detection', () => {
 
   test('says nothing when the board is already current', async ({ request }) => {
     const id = boardId('current')
-    await activate(request, id, 1, await providerLanes(request))
+    await createAutomationBoard(request, id, {
+      headers: KEY,
+      schema: { schemaId: 'tenhands', schemaVersion: 1, lanes: await providerLanes(request) }
+    })
 
     const { board } = await readBoard(request, id)
     expect(board.presetUpdate).toBeUndefined()
@@ -126,7 +100,10 @@ test.describe('Preset update detection', () => {
       ...(await providerLanes(request)),
       { tag: 'legacy', label: 'Legacy', order: 99, editableBy: 'user' }
     ]
-    await activate(request, id, 0, lanes)
+    await createAutomationBoard(request, id, {
+      headers: KEY,
+      schema: { schemaId: 'tenhands', schemaVersion: 0, lanes: lanes }
+    })
 
     const task = await request.post(API, {
       headers: KEY,
@@ -143,7 +120,10 @@ test.describe('Preset update detection', () => {
 
   test('tells only the owner — a contributor cannot act on it', async ({ request }) => {
     const id = boardId('shared')
-    await activate(request, id, 0, await providerLanes(request))
+    await createAutomationBoard(request, id, {
+      headers: KEY,
+      schema: { schemaId: 'tenhands', schemaVersion: 0, lanes: await providerLanes(request) }
+    })
 
     const owner = await readBoard(request, id)
     expect(owner.board.access).toBe('owner')
@@ -171,13 +151,12 @@ test.describe('Preset update detection', () => {
 
   test('offers the update in the panel and applies it in one click', async ({ page, request }) => {
     const id = boardId('ui')
-    await activate(request, id, 0, await providerLanes(request))
-
-    await page.addInitScript(() => {
-      localStorage.clear()
-      localStorage.setItem('hadoku_session_id', 'dev-uid')
-      localStorage.setItem('hadoku_user_type', 'friend')
+    await createAutomationBoard(request, id, {
+      headers: KEY,
+      schema: { schemaId: 'tenhands', schemaVersion: 0, lanes: await providerLanes(request) }
     })
+
+    await signIn(page)
     await page.goto('/')
     await page.waitForSelector(APP_HEADER, { timeout: 15000 })
     await page.getByRole('button', { name: 'Edit boards' }).click()

@@ -1,6 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page, APIRequestContext } from '@playwright/test'
-import { API, apiUp } from './helpers/stack'
+import { API, apiUp, createAutomationBoard, openBoardAsDevUser } from './helpers/stack'
 
 /**
  * Every optimistic write the server definitively refuses must be rolled back.
@@ -29,30 +29,6 @@ const FORBIDDEN = {
   body: JSON.stringify({ error: 'Read-only access to this board', code: 'FORBIDDEN' })
 }
 
-/** An automation board on tenhands-simple: `todo`/`review` user, `working` agent. */
-async function createAutomationBoard(request: APIRequestContext, id: string) {
-  await request.post(`${API}/boards`, { data: { id, name: id } })
-  const presets = await (await request.get(`${API}/automation/presets`)).json()
-  const preset = presets.presets.find((p: { schemaId: string }) => p.schemaId === 'tenhands-simple')
-  const input = {
-    schemaId: preset.schemaId,
-    schemaVersion: preset.schemaVersion,
-    lanes: preset.lanes
-  }
-  const preview = await (
-    await request.post(`${API}/boards/${id}/activate-automation`, {
-      data: { ...input, dryRun: true }
-    })
-  ).json()
-  expect(
-    (
-      await request.post(`${API}/boards/${id}/activate-automation`, {
-        data: { ...input, expectedDigest: preview.preview.digest }
-      })
-    ).ok()
-  ).toBe(true)
-}
-
 const card = (page: Page, title: string) =>
   page.locator('.task-app__item').filter({ hasText: title })
 
@@ -77,7 +53,7 @@ test.describe('a refused optimistic write is rolled back', () => {
       .info()
       .testId.replace(/[^a-z0-9]/gi, '')
       .slice(0, 6)}`
-    await createAutomationBoard(request, boardId)
+    await createAutomationBoard(request, boardId, { preset: 'tenhands-simple' })
     expect(
       (
         await request.post(API, {
@@ -86,14 +62,7 @@ test.describe('a refused optimistic write is rolled back', () => {
       ).ok()
     ).toBe(true)
 
-    await page.addInitScript(() => {
-      localStorage.clear()
-      localStorage.setItem('hadoku_session_id', 'dev-uid')
-      localStorage.setItem('hadoku_user_type', 'friend')
-    })
-    await page.goto('/')
-    await page.getByRole('button', { name: boardId, exact: true }).click()
-    await page.locator('.task-app__item').first().waitFor({ state: 'visible', timeout: 10000 })
+    await openBoardAsDevUser(page, boardId, `${boardId}-t`)
   })
 
   test('create: a task the real worker refuses does not linger on the board', async ({

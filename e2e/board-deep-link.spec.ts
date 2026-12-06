@@ -1,4 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
+import type { Page } from '@playwright/test'
+import { signIn } from './helpers/stack'
 
 /**
  * `/task?board=<id>` opens that board.
@@ -27,7 +29,8 @@ const boards = {
   }))
 }
 
-test('a board named in the URL is the one shown', async ({ page }) => {
+/** Signed in, with GET /boards answering the two boards above. */
+async function signInWithBoards(page: Page) {
   await page.route('**/task/api/boards*', async route => {
     if (route.request().method() !== 'GET') return route.fallback()
     await route.fulfill({
@@ -36,11 +39,11 @@ test('a board named in the URL is the one shown', async ({ page }) => {
       body: JSON.stringify({ ...boards, userType: 'friend' })
     })
   })
-  await page.addInitScript(() => {
-    localStorage.clear()
-    localStorage.setItem('hadoku_session_id', 'dev-uid')
-    localStorage.setItem('hadoku_user_type', 'friend')
-  })
+  await signIn(page)
+}
+
+test('a board named in the URL is the one shown', async ({ page }) => {
+  await signInWithBoards(page)
 
   await page.goto('/?board=whattocook-shopping')
   await expect(page.getByText('Task on whattocook-shopping')).toBeVisible({ timeout: 15000 })
@@ -48,19 +51,7 @@ test('a board named in the URL is the one shown', async ({ page }) => {
 })
 
 test('without the parameter the app opens on main', async ({ page }) => {
-  await page.route('**/task/api/boards*', async route => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ ...boards, userType: 'friend' })
-    })
-  })
-  await page.addInitScript(() => {
-    localStorage.clear()
-    localStorage.setItem('hadoku_session_id', 'dev-uid')
-    localStorage.setItem('hadoku_user_type', 'friend')
-  })
+  await signInWithBoards(page)
 
   await page.goto('/')
   await expect(page.getByText('Task on main')).toBeVisible({ timeout: 15000 })

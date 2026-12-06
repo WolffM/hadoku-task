@@ -1,6 +1,7 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page } from '@playwright/test'
-import { API } from './helpers/stack'
+import { addTask } from './helpers/tasks'
+import { API, signInAs } from './helpers/stack'
 
 /**
  * Tracker widgets, end to end against the REAL worker and its sqlite D1.
@@ -15,25 +16,6 @@ import { API } from './helpers/stack'
 let seq = 0
 function newUser(): string {
   return `tracker-e2e-${Date.now()}-${seq++}`
-}
-
-async function signInAs(page: Page, tier: string, userId: string) {
-  await page.addInitScript(
-    ([t]) => {
-      localStorage.clear()
-      localStorage.setItem('hadoku_session_id', 'dev-uid')
-      localStorage.setItem('hadoku_user_type', t)
-    },
-    [tier]
-  )
-  // `**/task/api**`, not `**/task/api/**`: a task create posts to `/task/api`
-  // itself, which the slash form misses — it then goes out unstamped, as the
-  // shim's default user, and the task is never seen again on this user's board.
-  await page.route('**/task/api**', route =>
-    route.continue({
-      headers: { ...route.request().headers(), 'x-dev-tier': tier, 'x-dev-as': userId }
-    })
-  )
 }
 
 /** Fails the test if a native dialog is raised: deletes must go through ConfirmModal. */
@@ -54,13 +36,6 @@ const detail = (page: Page, name: string) => page.getByRole('dialog', { name })
 const strip = (page: Page) => page.getByTestId('tracker-strip')
 const taskCard = (page: Page, title: string) =>
   page.locator('.task-app__item').filter({ hasText: title })
-
-async function addTask(page: Page, title: string) {
-  const field = page.locator('.task-app__input')
-  await field.fill(title)
-  await field.press('Enter')
-  await expect(taskCard(page, title)).toBeVisible()
-}
 
 async function openBoard(page: Page, name: string) {
   await page.getByRole('button', { name, exact: true }).click()

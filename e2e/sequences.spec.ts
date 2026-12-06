@@ -1,7 +1,7 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { Buffer } from 'node:buffer'
-import { API } from './helpers/stack'
+import { API, signInAs } from './helpers/stack'
 
 /**
  * Exercise sequences, end to end against the REAL worker, its sqlite D1 and
@@ -22,22 +22,6 @@ import { API } from './helpers/stack'
 
 let seq = 0
 const newUser = () => `seq-e2e-${Date.now()}-${seq++}`
-
-async function signInAs(page: Page, tier: string, userId: string) {
-  await page.addInitScript(
-    ([t]) => {
-      localStorage.clear()
-      localStorage.setItem('hadoku_session_id', 'dev-uid')
-      localStorage.setItem('hadoku_user_type', t)
-    },
-    [tier]
-  )
-  await page.route('**/task/api**', route =>
-    route.continue({
-      headers: { ...route.request().headers(), 'x-dev-tier': tier, 'x-dev-as': userId }
-    })
-  )
-}
 
 const as = (tier: string, userId: string) => ({ 'x-dev-tier': tier, 'x-dev-as': userId })
 
