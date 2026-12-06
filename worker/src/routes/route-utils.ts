@@ -3,7 +3,9 @@
  *
  * Shared helper functions for route handlers
  */
-import type { Context } from 'hono'
+import type { Context, TypedResponse } from 'hono'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
+import type { JSONParsed } from 'hono/utils/types'
 import type { TaskStorage, AuthContext as TaskAuthContext, Lane } from '@wolffm/task/api'
 import { createD1Storage } from './d1-storage'
 import { resolveBoardAccess, type Access } from './board-sharing'
@@ -186,12 +188,20 @@ function setVersionETag(c: Context<AppContext>, result: unknown): void {
 }
 
 /**
+ * What `c.json(body, status)` returns. The wrappers below spell their return
+ * types out with it: hono >= 4.13's inferred c.json() type for an unconstrained
+ * T is too long for declaration emit (TS7056), which fails the worker's dts build.
+ */
+type JsonResponse<T, S extends ContentfulStatusCode> = Response &
+  TypedResponse<JSONParsed<T>, S, 'json'>
+
+/**
  * Generic handler wrapper for operations without locking
  */
 export async function handleOperation<T>(
   c: Context<AppContext>,
   operation: (storage: TaskStorage, auth: TaskAuthContext) => Promise<T>
-) {
+): Promise<JsonResponse<Awaited<T>, 200>> {
   const { storage, auth } = getContext(c)
 
   const result = await operation(storage, auth)
@@ -297,7 +307,11 @@ export async function handleBoardOperation<T>(
      */
     laneWrites?: Array<{ taskId: string; tag: string | null }>
   } = {}
-) {
+): Promise<
+  | JsonResponse<{ error: string; code: 'BOARD_NOT_FOUND' }, 404>
+  | JsonResponse<{ error: string; code: 'FORBIDDEN' }, 403>
+  | JsonResponse<Awaited<T>, 200>
+> {
   const ctx = await getBoardContext(c, boardId)
   if (!ctx || (opts.mustExist && !ctx.exists)) {
     return c.json({ error: `Board ${boardId} not found`, code: 'BOARD_NOT_FOUND' as const }, 404)
@@ -396,7 +410,9 @@ export async function handleBatchOperation<T>(
   // owner here — but the key must still be built with boardLockKey so a batch
   // write serialises against the single-task writes on the same board.
   getBoardKeys?: (body: Record<string, unknown>, sessionId: string) => string[]
-) {
+): Promise<
+  JsonResponse<{ error: string; timestamp: string }, 400> | JsonResponse<Awaited<T>, 200>
+> {
   const { storage, auth } = getContext(c)
   const body = await c.req.json()
 

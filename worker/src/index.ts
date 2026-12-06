@@ -60,7 +60,7 @@ const forwardedAuth = new WeakMap<Request, AuthContext>()
 /** Hono's `executionCtx` getter throws when the app was invoked without one —
  * `app.request()` in the verify harnesses. Absent is a legitimate state there,
  * and the group sees exactly what root saw. */
-function executionCtxOf(c: Context): ExecutionContext | undefined {
+function executionCtxOf(c: Context): Context['executionCtx'] | undefined {
   try {
     return c.executionCtx
   } catch {

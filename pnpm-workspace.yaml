@@ -6,8 +6,13 @@ packages:
 allowBuilds:
   esbuild: true
 
+# Security overrides for TRANSITIVE deps, range-scoped so each forces only the
+# vulnerable versions forward and lapses once upstream catches up (#123).
+# `pnpm update` cannot move these: the dependent's own range still admits the
+# vulnerable version. A direct dep is fixed by raising its range instead.
 overrides:
-  js-yaml: 4.1.1
+  'js-yaml@>=4 <4.3.2': ^4.3.2 # GHSA-2883-xcg3-v3hh, -52cp-r559-cp3m, -5p4m-2wfm-xmqj, -h67p-54hq-rp68 (via @eslint/eslintrc)
+  'esbuild@>=0.27.3 <0.28.1': ^0.28.1 # GHSA-g7r4-m6w7-qqqr (via tsup, which pins ^0.27)
 
 # Supply-chain: external packages must be 7 days old before they resolve. Malicious npm
 # releases are near-always caught within hours (Shai-Hulud ~12h, debug/chalk ~2.5h), so we
