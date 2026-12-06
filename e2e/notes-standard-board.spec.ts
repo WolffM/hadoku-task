@@ -1,5 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page } from '@playwright/test'
+import { addTask, readStoredTasks } from './helpers/tasks'
 
 /**
  * Notes on a STANDARD board.
@@ -18,30 +19,11 @@ import type { Page } from '@playwright/test'
 const card = (page: Page, title: string) =>
   page.locator('.task-app__item').filter({ hasText: title })
 
-async function addTask(page: Page, title: string) {
-  const field = page.locator('.task-app__input')
-  await field.fill(title)
-  await field.press('Enter')
-  await expect(card(page, title)).toBeVisible()
-}
-
 /** The notes actually persisted for `title`, read back out of storage. */
-async function storedNotes(page: Page, title: string): Promise<string | null | undefined> {
-  return page.evaluate(t => {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (!key || !key.endsWith('-tasks')) continue
-      try {
-        const blob = JSON.parse(localStorage.getItem(key) || '{}')
-        const hit = (blob.tasks ?? []).find((x: { title: string }) => x.title === t)
-        if (hit) return hit.notes
-      } catch {
-        /* ignore corrupt blob */
-      }
-    }
-    return undefined
-  }, title)
-}
+const storedNotes = async (page: Page, title: string) =>
+  (await readStoredTasks<{ title: string; notes?: string | null }>(page)).find(
+    t => t.title === title
+  )?.notes
 
 test.describe('Notes on a standard board', () => {
   test.beforeEach(async ({ page }) => {

@@ -1,5 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page } from '@playwright/test'
+import { addTask, card, readStoredTasks } from './helpers/tasks'
 import { prefsUp, pointPrefsAtLocalStack, seedDevicePrefs } from './helpers/prefs'
 
 /**
@@ -26,26 +27,9 @@ interface StoredTask {
   state?: string
 }
 
-async function readStoredTasks(page: Page): Promise<StoredTask[]> {
-  return page.evaluate(() => {
-    const out: StoredTask[] = []
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (!key || !key.endsWith('-tasks')) continue
-      try {
-        const blob = JSON.parse(localStorage.getItem(key) || '{}')
-        if (Array.isArray(blob.tasks)) out.push(...blob.tasks)
-      } catch {
-        /* ignore corrupt blob */
-      }
-    }
-    return out
-  })
-}
-
 /** The persisted tag of `title`, as a plain string ('' when the tag is gone). */
 const storedTag = async (page: Page, title: string) =>
-  (await readStoredTasks(page)).find(t => t.title === title)?.tag ?? ''
+  (await readStoredTasks<StoredTask>(page)).find(t => t.title === title)?.tag ?? ''
 
 /**
  * Point prefs at the local stack. The seeded legacy blob is migrated through
@@ -72,17 +56,6 @@ async function seedPublicSession(page: Page, prefs?: Record<string, unknown>) {
   )
   if (prefs) await seedDevicePrefs(page, prefs)
 }
-
-async function addTask(page: Page, input: string) {
-  const field = page.locator('.task-app__input')
-  await field.fill(input)
-  await field.press('Enter')
-  const title = input.replace(/#\S+/g, '').trim()
-  await expect(page.locator('.task-app__item', { hasText: title })).toBeVisible()
-}
-
-const card = (page: Page, title: string) =>
-  page.locator('.task-app__item', { hasText: title }).first()
 
 /** Create a tag ON THE BOARD (the "＋" in the filter bar), not just on a task. */
 async function createBoardTag(page: Page, tag: string) {

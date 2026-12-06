@@ -1,5 +1,5 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
-import type { Page } from '@playwright/test'
+import { readStoredTasks } from './helpers/tasks'
 
 /**
  * Calendar day-view E2E (agenda list).
@@ -16,24 +16,6 @@ interface StoredTask {
   date?: string | null
   startTime?: string | null
   endTime?: string | null
-}
-
-/** Read every persisted task across all `{userType}-{sessionId}-{boardId}-tasks` keys. */
-async function readStoredTasks(page: Page): Promise<StoredTask[]> {
-  return page.evaluate(() => {
-    const out: StoredTask[] = []
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (!key || !key.endsWith('-tasks')) continue
-      try {
-        const blob = JSON.parse(localStorage.getItem(key) || '{}')
-        if (Array.isArray(blob.tasks)) out.push(...blob.tasks)
-      } catch {
-        /* ignore corrupt blob */
-      }
-    }
-    return out
-  })
 }
 
 const minuteOf = (iso?: string | null) => (iso ? new Date(iso).getMinutes() : -1)
@@ -74,7 +56,9 @@ test.describe('Calendar day view', () => {
     // Data: the persisted task carries a valid on-the-hour, 1-hour default slot.
     await expect
       .poll(async () => {
-        const t = (await readStoredTasks(page)).find(t => t.title === 'Verify create task')
+        const t = (await readStoredTasks<StoredTask>(page)).find(
+          t => t.title === 'Verify create task'
+        )
         if (!t || !t.startTime || !t.endTime) return 'absent'
         return `start-min:${minuteOf(t.startTime)} dur:${durationMin(t)}`
       })
@@ -99,7 +83,7 @@ test.describe('Calendar day view', () => {
     // Data: persisted with a `date` and NO timeslot.
     await expect
       .poll(async () => {
-        const t = (await readStoredTasks(page)).find(t => t.title === 'Pay rent')
+        const t = (await readStoredTasks<StoredTask>(page)).find(t => t.title === 'Pay rent')
         if (!t) return 'absent'
         const hasDate = typeof t.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date)
         return `date:${hasDate} start:${t.startTime ?? null} end:${t.endTime ?? null}`
@@ -179,7 +163,9 @@ test.describe('Calendar day view', () => {
     // Data: the task is no longer Active in storage.
     await expect
       .poll(async () => {
-        const t = (await readStoredTasks(page)).find(t => t.title === 'Verify delete task')
+        const t = (await readStoredTasks<StoredTask>(page)).find(
+          t => t.title === 'Verify delete task'
+        )
         return t?.state ?? 'removed'
       })
       .not.toBe('Active')

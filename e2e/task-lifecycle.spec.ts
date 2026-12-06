@@ -1,5 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page } from '@playwright/test'
+import { addTask, card, readStoredTasks } from './helpers/tasks'
 
 /**
  * Task lifecycle E2E: complete ≠ delete.
@@ -21,40 +22,8 @@ interface StoredTask {
   closedAt?: string | null
 }
 
-async function readStoredTasks(page: Page): Promise<StoredTask[]> {
-  return page.evaluate(() => {
-    const out: StoredTask[] = []
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (!key || !key.endsWith('-tasks')) continue
-      try {
-        const blob = JSON.parse(localStorage.getItem(key) || '{}')
-        if (Array.isArray(blob.tasks)) out.push(...blob.tasks)
-      } catch {
-        /* ignore corrupt blob */
-      }
-    }
-    return out
-  })
-}
-
 const storedState = async (page: Page, title: string) =>
-  (await readStoredTasks(page)).find(t => t.title === title)?.state ?? 'absent'
-
-/**
- * Type a task and wait for its card. `input` may carry #tags, which the parser
- * strips off the title — so the card is matched on the title alone.
- */
-async function addTask(page: Page, input: string) {
-  const field = page.locator('.task-app__input')
-  await field.fill(input)
-  await field.press('Enter')
-  const title = input.replace(/#\S+/g, '').trim()
-  await expect(page.locator('.task-app__item', { hasText: title })).toBeVisible()
-}
-
-const card = (page: Page, title: string) =>
-  page.locator('.task-app__item', { hasText: title }).first()
+  (await readStoredTasks<StoredTask>(page)).find(t => t.title === title)?.state ?? 'absent'
 
 test.describe('Task lifecycle: complete vs delete', () => {
   test.beforeEach(async ({ page }) => {
@@ -92,7 +61,7 @@ test.describe('Task lifecycle: complete vs delete', () => {
 
     // And it landed in storage as Completed with a close stamp.
     await expect.poll(() => storedState(page, 'Complete me')).toBe('Completed')
-    const stored = (await readStoredTasks(page)).find(t => t.title === 'Complete me')
+    const stored = (await readStoredTasks<StoredTask>(page)).find(t => t.title === 'Complete me')
     expect(stored?.closedAt).toBeTruthy()
   })
 
@@ -111,7 +80,7 @@ test.describe('Task lifecycle: complete vs delete', () => {
     await expect(item.locator('.task-app__item-title')).toHaveCSS('text-decoration-line', 'none')
 
     await expect.poll(() => storedState(page, 'Toggle me')).toBe('Active')
-    const stored = (await readStoredTasks(page)).find(t => t.title === 'Toggle me')
+    const stored = (await readStoredTasks<StoredTask>(page)).find(t => t.title === 'Toggle me')
     expect(stored?.closedAt ?? null).toBeNull()
   })
 

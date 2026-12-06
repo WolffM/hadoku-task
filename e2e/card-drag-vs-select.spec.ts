@@ -1,5 +1,6 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 import type { Page } from '@playwright/test'
+import { addTask } from './helpers/tasks'
 
 /**
  * A task card is a drag handle everywhere except on the text itself.
@@ -18,14 +19,6 @@ import type { Page } from '@playwright/test'
  */
 
 type Gesture = 'dragstart' | 'selectstart' | 'none'
-
-async function addTask(page: Page, input: string) {
-  const field = page.locator('.task-app__input')
-  await field.fill(input)
-  await field.press('Enter')
-  const title = input.replace(/#\S+/g, '').trim()
-  await expect(page.locator('.task-app__item', { hasText: title })).toBeVisible()
-}
 
 /** Press at a card-relative point, drag a little, and report what the browser did. */
 async function gestureAt(
