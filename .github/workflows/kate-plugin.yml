@@ -15,6 +15,11 @@ on:
       - '.github/workflows/kate-plugin.yml'
   workflow_dispatch:
 
+# Checkout, cmake and ctest only: nothing here writes. Without this block the job
+# inherits the repo default, which is a write-all token (#122).
+permissions:
+  contents: read
+
 jobs:
   build:
     # ON THE FLEET since 2026-09-10, and the container is GONE.
