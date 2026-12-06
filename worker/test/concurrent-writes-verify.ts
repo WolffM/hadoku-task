@@ -17,27 +17,14 @@
  *
  * Run via: pnpm run test:worker  (or `... concurrent-writes-verify`).
  */
-import { join } from 'node:path'
 import type { Task, TasksFile } from '@wolffm/task/api'
 import { createD1Storage } from '../src/routes/d1-storage'
 import { makeSqliteD1 } from './lib/d1-sqlite'
 import type { Env } from '../src/types'
+import { MIGRATION, check, run } from './lib/harness'
 
-const MIGRATION = join(process.cwd(), 'worker/migrations')
 const UID = 'race-uid'
 const BOARD = 'main'
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
 
 const now = () => new Date().toISOString()
 const task = (id: string): Task =>
@@ -166,12 +153,6 @@ async function main() {
       JSON.stringify(b.tasks)
     )
   }
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+run(main)

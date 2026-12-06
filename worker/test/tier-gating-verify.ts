@@ -17,28 +17,7 @@
  */
 import { TIER_RANK } from '@wolffm/worker-utils'
 import { createTaskHandler } from '../src/index'
-
-const EDGE_SECRET = 'test-edge-secret'
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    },
-    async list() {
-      return { keys: [...store.keys()].map(name => ({ name })), list_complete: true }
-    }
-  }
-}
+import { EDGE_SECRET, check, section, makeKV, run } from './lib/harness'
 
 // Minimal D1 stub — these routes are gated before they reach storage.
 function makeD1() {
@@ -86,21 +65,6 @@ async function asTier(
     envFor()
   )
   return res.status
-}
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(title: string) {
-  console.log(`\n${title}`)
 }
 
 // An admin-gated route and a friend-gated one.
@@ -186,12 +150,6 @@ async function main() {
     const status = await asTier('admin', 'GET', ADMIN_ROUTE, { provenance: false })
     check('direct hit claiming admin is refused', status === 403, `status=${status}`)
   }
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

@@ -18,44 +18,9 @@
  * GitHub is stubbed. `app.request()` does not route through global fetch, so
  * only api.github.com is intercepted and nothing else in the worker is affected.
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
-}
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const app = createTaskHandler()
@@ -215,12 +180,6 @@ async function main() {
     JSON.stringify(r.json)
   )
   check('and GitHub is never consulted for them', lastRequest === null, JSON.stringify(lastRequest))
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

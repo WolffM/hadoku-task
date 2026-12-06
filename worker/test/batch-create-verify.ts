@@ -25,47 +25,9 @@
  *
  * Run via: pnpm run test:worker  (or `... batch-create-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
-
-// The read-only key registry sharing resolves grantees through.
-function makeSessionsKV(entries: Record<string, { userId: string; name?: string; tier?: string }>) {
-  const store = new Map<string, string>()
-  for (const [rawKey, rec] of Object.entries(entries)) {
-    store.set(`key:${rawKey}`, JSON.stringify(rec))
-  }
-  return {
-    async get(key: string) {
-      return store.get(key) ?? null
-    },
-    async list({ prefix }: { prefix: string } = { prefix: '' }) {
-      return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) }
-    },
-    async put() {},
-    async delete() {}
-  }
-}
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, makeSessionsKV, run } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const env = {
@@ -166,21 +128,6 @@ function createdEvents(): Map<string, number> {
 }
 function eventCount(): number {
   return (d1.__raw.prepare('SELECT COUNT(*) AS n FROM task_events').get() as { n: number }).n
-}
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
 }
 
 const BATCH = '/task/api/boards/main/tasks/batch'
@@ -499,12 +446,6 @@ async function main() {
     { 'If-Match': `"${current}"` }
   )
   check('current If-Match → 200', r.status === 200, `status=${r.status} ${JSON.stringify(r.json)}`)
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+run(main)

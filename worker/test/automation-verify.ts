@@ -31,51 +31,8 @@
  *
  * Run via: pnpm run test:worker  (or `... automation-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
-
-// Mock the read-only key registry: key:{rawKey} → { userId, name, tier }. `list` is
-// needed as well as `get` because resolving a grantee by NAME (which is how the
-// automation runner is found) scans the `key:` prefix.
-function makeSessionsKV(
-  entries: Record<string, { userId?: string; name?: string; tier?: string; retiredAt?: number }>
-) {
-  const store = new Map<string, string>()
-  for (const [rawKey, rec] of Object.entries(entries)) {
-    store.set(`key:${rawKey}`, JSON.stringify(rec))
-  }
-  return {
-    async get(key: string) {
-      return store.get(key) ?? null
-    },
-    async list({ prefix }: { prefix: string } = { prefix: '' }) {
-      return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) }
-    },
-    async put() {},
-    async delete() {}
-  }
-}
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
@@ -129,6 +86,7 @@ import { type Body, type Ctx, type User } from './scenarios/automation-context'
 import { runCoreFlow } from './scenarios/automation-core'
 import { runShareGrants } from './scenarios/automation-grants'
 import { runReconcile } from './scenarios/automation-reconcile'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, makeSessionsKV, run } from './lib/harness'
 
 async function req(
   user: User,
@@ -221,21 +179,6 @@ async function mcp(
   return b.result ?? {}
 }
 
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
-}
-
 async function tasks(user: User, board: string) {
   const r = await req(user, 'GET', `/task/api/tasks?boardId=${encodeURIComponent(board)}`)
   return r.json?.tasks ?? []
@@ -250,12 +193,6 @@ async function main() {
   await runCoreFlow(ctx) // 1-11  activation as a migration, and the lane rules
   await runShareGrants(ctx) // 12-13 the shares a board grants on its own behalf
   await runReconcile(ctx) // 14-15 backfilling the boards that predate them
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

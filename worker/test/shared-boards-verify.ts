@@ -17,49 +17,9 @@
  *
  * Run via: pnpm run test:worker  (or `... shared-boards-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
-
-// Mock the read-only key registry: key:{rawKey} → { userId, name }.
-function makeSessionsKV(
-  entries: Record<string, { userId: string; name?: string; tier?: string; retiredAt?: number }>
-) {
-  const store = new Map<string, string>()
-  for (const [rawKey, rec] of Object.entries(entries)) {
-    store.set(`key:${rawKey}`, JSON.stringify(rec))
-  }
-  return {
-    async get(key: string) {
-      return store.get(key) ?? null
-    },
-    async list({ prefix }: { prefix: string } = { prefix: '' }) {
-      return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) }
-    },
-    async put() {},
-    async delete() {}
-  }
-}
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, makeSessionsKV, run } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
@@ -149,21 +109,6 @@ async function req(
     /* non-json */
   }
   return { status: res.status, json, headers: res.headers }
-}
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
 }
 
 async function boards(user: User): Promise<Board[]> {
@@ -553,12 +498,6 @@ async function main() {
   r = await req(OWNER, 'GET', '/task/api/users/search?q=')
   users = (r.json as unknown as SearchBody).users ?? []
   check('empty query → no results', users.length === 0)
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

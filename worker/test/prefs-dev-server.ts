@@ -51,6 +51,7 @@ import { dirname, join } from 'node:path'
 import prefsApi from '@wolffm/e2e-harness/prefs-api'
 import { makeSqliteD1 } from './lib/d1-sqlite'
 import { NO_IDLE_CLOSE } from './lib/dev-http'
+import { makeKV } from './lib/harness'
 
 const PREFS_PORT = Number(process.env.DEV_PREFS_PORT ?? 3003)
 const EDGE_SECRET = 'dev-edge-secret'
@@ -67,26 +68,6 @@ const PREFS_MIGRATIONS = join(
   ),
   'dist/prefs-api-migrations'
 )
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    },
-    async list() {
-      return { keys: [...store.keys()].map(name => ({ name })) }
-    }
-  }
-}
 
 /** The registry row edge-router keeps for the dev user's key (worker-utils KeyRegistryRecord). */
 const registry = makeKV()

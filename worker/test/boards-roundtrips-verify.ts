@@ -17,12 +17,9 @@
  *
  * Run via: pnpm run test:worker  (or `... boards-roundtrips-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
+import { EDGE_SECRET, MIGRATION, check, makeKV, makeSessionsKV, run } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
@@ -64,39 +61,6 @@ const countedD1 = {
   },
   exec: d1.exec.bind(d1),
   __raw: d1.__raw
-}
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
-
-function makeSessionsKV(entries: Record<string, { userId: string; name?: string; tier?: string }>) {
-  const store = new Map<string, string>()
-  for (const [rawKey, rec] of Object.entries(entries))
-    store.set(`key:${rawKey}`, JSON.stringify(rec))
-  return {
-    async get(key: string) {
-      return store.get(key) ?? null
-    },
-    async list({ prefix }: { prefix: string } = { prefix: '' }) {
-      return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) }
-    },
-    async put() {},
-    async delete() {}
-  }
 }
 
 const env = {
@@ -168,18 +132,6 @@ async function boardsWithTrips(user: User): Promise<{ boards: Board[]; trips: nu
   const before = trips
   const r = await req(user, 'GET', '/task/api/boards')
   return { boards: r.json?.boards ?? [], trips: trips - before }
-}
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
 }
 
 async function addBoard(user: User, id: string, taskCount: number) {
@@ -305,12 +257,6 @@ async function main() {
     'every shared board is hydrated',
     [h2, h3, h4].every(h => (three.boards.find(b => b.id === h)?.tasks?.length ?? 0) > 0)
   )
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+run(main)

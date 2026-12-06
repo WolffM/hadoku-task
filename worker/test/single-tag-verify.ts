@@ -23,27 +23,9 @@ import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
 const USER = 'sess-single-tag-user'
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
 
 let d1: FakeD1
 
@@ -91,21 +73,6 @@ function storedTag(id: string): string {
     .prepare('SELECT tag FROM tasks WHERE user_id = ? AND id = ?')
     .get(USER, id) as { tag: string | null } | undefined
   return row?.tag ?? ''
-}
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
 }
 
 async function main() {
@@ -230,12 +197,6 @@ async function main() {
       `tag="${storedTag(id)}"`
     )
   }
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+run(main)

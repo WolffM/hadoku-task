@@ -20,48 +20,15 @@ import { createTaskHandler } from '../src/index'
 import { checkThemes, parseThemes } from '@wolffm/themes/contract'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
 import { FakeGitHub, type Files } from './lib/fake-github'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
 const STYLE = 'themes/src/style.css'
 const PKGS = ['themes/package.json', 'task-ui-components/package.json', 'package.json']
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
-}
 
 /** A value the fixture guarantees; fail loudly, not with a TypeError, if it doesn't. */
 function must<T>(v: T | undefined | null, what = 'fixture value'): T {
   if (v === undefined || v === null) throw new Error(`missing ${what}`)
   return v
-}
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -488,12 +455,6 @@ async function main_() {
   check('save → 502', r.status === 502, `status=${r.status}`)
   r = await call('GET', '/themes/source')
   check('source → 502', r.status === 502, `status=${r.status}`)
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail) process.exit(1)
 }
 
-main_().catch(e => {
-  console.error(e)
-  process.exit(1)
-})
+run(main_)

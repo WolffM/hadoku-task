@@ -19,30 +19,11 @@
  *
  * Run via: pnpm run test:worker  (or `... task-lifecycle-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
 const USER = 'sess-lifecycle-user'
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
 
 let d1: FakeD1
 
@@ -119,21 +100,6 @@ function backdateClose(id: string, msAgo: number) {
   d1.__raw
     .prepare('UPDATE tasks SET closed_at = ? WHERE user_id = ? AND id = ?')
     .run(new Date(Date.now() - msAgo).toISOString(), USER, id)
-}
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -299,12 +265,6 @@ async function main() {
     .prepare(`SELECT COUNT(*) AS n FROM sqlite_master WHERE name='task_events_backup_0004'`)
     .get() as { n: number }
   check('0004 kept a backup rather than dropping the original', backup.n === 1)
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+run(main)

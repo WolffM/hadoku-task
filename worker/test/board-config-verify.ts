@@ -15,29 +15,9 @@
  *
  * Run via: pnpm run test:worker  (or `... board-config-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
 function makeEnv() {
   const d1: FakeD1 = makeSqliteD1(MIGRATION)
@@ -100,21 +80,6 @@ async function req(
     /* non-json */
   }
   return { status: res.status, etag: res.headers.get('ETag'), json }
-}
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
 }
 
 /** Fetch the board list. */
@@ -250,12 +215,6 @@ async function main() {
   check('board_prefs row for board-2 is gone', prefRows.n === 0, `rows=${prefRows.n}`)
   boards = await getBoards(env)
   check('board-2 no longer in the list', !boards.some(b => b.id === 'board-2'))
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

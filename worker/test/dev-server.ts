@@ -34,11 +34,11 @@ import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
 import { NO_IDLE_CLOSE } from './lib/dev-http'
 import { FakeGitHub, type Files } from './lib/fake-github'
+import { MIGRATION, makeKV } from './lib/harness'
 
 const API_PORT = Number(process.env.DEV_API_PORT ?? 3001)
 const PROVIDER_PORT = Number(process.env.DEV_PROVIDER_PORT ?? 3002)
 const EDGE_SECRET = 'dev-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
 
 // The dev user every browser request is attributed to.
 const USER = { key: 'dev-key', id: 'dev-uid', tier: 'friend' }
@@ -123,31 +123,6 @@ const ACTIONABLE = {
       body_snippet: 'CI is red on the new spec and review left two comments.'
     }
   ]
-}
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    },
-    // Honours `prefix`, because the identity registry scan is a prefix list and
-    // a fake that ignores it would hand back every unrelated row in the store.
-    async list(options?: { prefix?: string }) {
-      const prefix = options?.prefix ?? ''
-      return {
-        keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name }))
-      }
-    }
-  }
 }
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)

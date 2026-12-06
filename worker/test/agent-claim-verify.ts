@@ -18,27 +18,8 @@
  *
  * Run via: pnpm run test:worker  (or `... agent-claim-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(k: string, t?: string) {
-      const v = store.get(k)
-      return v === undefined ? null : t === 'json' ? JSON.parse(v) : v
-    },
-    async put(k: string, v: unknown) {
-      store.set(k, typeof v === 'string' ? v : JSON.stringify(v))
-    },
-    async delete(k: string) {
-      store.delete(k)
-    }
-  }
-}
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
@@ -55,6 +36,7 @@ const OWNER = { key: 'owner-key', id: 'owner-uid' }
 import { type Body, type Ctx } from './scenarios/agent-claim-context'
 import { runClaimProtocol } from './scenarios/agent-claim-protocol'
 import { runAgentSurface } from './scenarios/agent-claim-surface'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
 async function req(
   method: string,
@@ -109,21 +91,6 @@ async function mcp(tool: string, args: Record<string, unknown> = {}): Promise<Bo
   return ((await res.json()) as { result?: Body }).result ?? {}
 }
 
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
-}
-
 async function tag(taskId: string): Promise<string | null | undefined> {
   const r = await req('GET', '/task/api/tasks?boardId=auto')
   return r.json?.tasks?.find(t => t.id === taskId)?.tag
@@ -144,12 +111,6 @@ async function main() {
   // the protocol sections leave behind.
   await runClaimProtocol(ctx)
   await runAgentSurface(ctx)
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

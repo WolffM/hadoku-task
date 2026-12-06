@@ -19,48 +19,14 @@
  *
  * Run via: pnpm run test:worker  (or `... actionable-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
 const PRESETS_URL = 'https://tenhands.test/tenhands/automation/presets'
 const ACTIONABLE_PREFIX = 'https://tenhands.test/tenhands/api/taskauto/actionable'
 const SERVICE_KEY = 'tenhands-service-key-value'
 const WAKE_URL = 'https://hadoku.me/mgmt/api/repo/dispatch'
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(title: string) {
-  console.log(`\n${title}`)
-}
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const app = createTaskHandler()
@@ -538,12 +504,6 @@ async function main() {
       issueTask?.notes?.includes('Switching boards leaves the old filter applied.') === true
     )
   }
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

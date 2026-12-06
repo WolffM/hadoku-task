@@ -13,29 +13,9 @@
  *
  * Run via: pnpm run test:worker  (or `... orphans-verify`).
  */
-import { join } from 'node:path'
 import { checkIntegrity, createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    }
-  }
-}
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const env = { TASKS_KV: makeKV(), DB: d1, EDGE_AUTH_SECRET: EDGE_SECRET } as Record<string, unknown>
@@ -74,21 +54,6 @@ async function req(
 
 const orphans = async () =>
   (await req('admin', 'admin-uid', 'GET', '/task/api/admin/orphans')).json as Orphans
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
-}
 
 async function main() {
   section('1. A healthy database counts zero')
@@ -183,12 +148,6 @@ async function main() {
     const r = await req(tier, `${tier}-uid`, 'GET', '/task/api/admin/orphans')
     check(`${tier} → 403`, r.status === 403, `status=${r.status}`)
   }
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+run(main)

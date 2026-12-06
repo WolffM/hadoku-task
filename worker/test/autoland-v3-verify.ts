@@ -33,28 +33,9 @@
  *
  * Run via: pnpm run test:worker  (or `... autoland-v3-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(k: string, t?: string) {
-      const v = store.get(k)
-      return v === undefined ? null : t === 'json' ? JSON.parse(v) : v
-    },
-    async put(k: string, v: unknown) {
-      store.set(k, typeof v === 'string' ? v : JSON.stringify(v))
-    },
-    async delete(k: string) {
-      store.delete(k)
-    }
-  }
-}
+import { EDGE_SECRET, MIGRATION, check, makeKV, run } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const env = {
@@ -135,17 +116,6 @@ async function mcp(tool: string, args: Record<string, unknown> = {}): Promise<Bo
   return ((await res.json()) as { result?: Body }).result ?? {}
 }
 
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
 const section = (t: string) => console.log(`\n${t}`)
 
 /** SHA-256 hex of the UTF-8 notes — the published `ifNotesHash` definition. */
@@ -478,12 +448,6 @@ async function main() {
   const afterExpiry = await req('GET', '/task/api/boards')
   const c1 = afterExpiry.json?.boards?.find(b => b.id === 'auto')?.tasks?.find(t => t.id === 'c1')
   check('an EXPIRED lease is not claimed', c1?.claimed === undefined, JSON.stringify(c1))
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

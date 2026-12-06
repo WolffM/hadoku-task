@@ -1,0 +1,113 @@
+/**
+ * The shared half of every worker/test `*-verify.ts` harness: the pass/fail
+ * tally, the constants every env binds, and the in-memory KV mocks.
+ *
+ * The KV mock also backs the dev stack (dev-server.ts, prefs-dev-server.ts).
+ *
+ * A harness imports what it needs and keeps only what is its own: its env,
+ * its users, its sections. The output contract lives here once —
+ * run-worker-verify.mjs reads the `  ✓ name` / `  ✗ name  detail` lines into
+ * its JUnit report, and a harness exits non-zero on any ✗.
+ */
+import { join } from 'node:path'
+
+/** The X-Edge-Auth value every harness env binds as EDGE_AUTH_SECRET. */
+export const EDGE_SECRET = 'test-edge-secret'
+/** worker/migrations, for makeSqliteD1. Harnesses run from the repo root. */
+export const MIGRATION = join(process.cwd(), 'worker/migrations')
+
+// ---------------------------------------------------------------- tally
+
+let pass = 0
+let fail = 0
+
+/** One `  ✓ name` or `  ✗ name  detail` line; a non-string detail is JSON. */
+export function check(name: string, cond: boolean, detail: unknown = ''): void {
+  if (cond) {
+    pass++
+    console.log(`  ✓ ${name}`)
+  } else {
+    fail++
+    console.log(`  ✗ ${name}  ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`)
+  }
+}
+
+export function section(title: string): void {
+  console.log(`\n${title}`)
+}
+
+/** Print the tally; exit 1 if any check failed. */
+export function summary(): void {
+  console.log(`\n${pass} passed, ${fail} failed`)
+  if (fail > 0) process.exit(1)
+}
+
+/** Run a harness's main, then its summary. A throw is a failed run. */
+export function run(main: () => void | Promise<void>): void {
+  Promise.resolve()
+    .then(main)
+    .then(summary)
+    .catch(e => {
+      console.error('HARNESS ERROR:', e)
+      process.exit(1)
+    })
+}
+
+// ---------------------------------------------------------------- KV mocks
+
+/**
+ * An in-memory KVNamespace: get (text or json), put, delete, list. `list`
+ * honours `prefix`, because the identity registry scan is a prefix list and a
+ * fake that ignored it would hand back every unrelated row in the store. Pass
+ * a store to read or seed it from the harness.
+ */
+export function makeKV(store = new Map<string, string>()) {
+  return {
+    async get(key: string, type?: string) {
+      const v = store.get(key)
+      if (v === undefined) return null
+      return type === 'json' ? JSON.parse(v) : v
+    },
+    async put(key: string, val: unknown) {
+      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
+    },
+    async delete(key: string) {
+      store.delete(key)
+    },
+    async list({ prefix }: { prefix?: string } = {}) {
+      return {
+        keys: [...store.keys()].filter(k => k.startsWith(prefix ?? '')).map(name => ({ name })),
+        list_complete: true
+      }
+    }
+  }
+}
+
+export interface SessionRecord {
+  userId?: string
+  name?: string
+  tier?: string
+  retiredAt?: number
+}
+
+/**
+ * The read-only key registry (SESSIONS_KV): `key:{rawKey}` → its record. It
+ * lists as well as gets, because resolving a grantee by NAME (how sharing and
+ * the automation runner find a user) scans the `key:` prefix.
+ */
+export function makeSessionsKV(entries: Record<string, SessionRecord>) {
+  const store = new Map<string, string>()
+  for (const [rawKey, rec] of Object.entries(entries)) {
+    store.set(`key:${rawKey}`, JSON.stringify(rec))
+  }
+  return {
+    async get(key: string) {
+      return store.get(key) ?? null
+    },
+    async list({ prefix }: { prefix: string } = { prefix: '' }) {
+      return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) }
+    },
+    async put() {},
+    async delete() {}
+  }
+}

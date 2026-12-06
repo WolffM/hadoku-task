@@ -13,40 +13,16 @@
  *
  * Run via: pnpm run test:worker  (or `... boards-d1-verify`).
  */
-import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    kv: {
-      async get(key: string, type?: string) {
-        const v = store.get(key)
-        if (v === undefined) return null
-        return type === 'json' ? JSON.parse(v) : v
-      },
-      async put(key: string, val: unknown) {
-        store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-      },
-      async delete(key: string) {
-        store.delete(key)
-      }
-    },
-    store
-  }
-}
+import { EDGE_SECRET, MIGRATION, check, makeKV, run } from './lib/harness'
 
 function makeEnv() {
-  const { kv, store } = makeKV()
   const d1: FakeD1 = makeSqliteD1(MIGRATION)
   // TASKS_KV is still bound (prefs/session routes use it) but the boards/tasks
   // storage no longer reads or writes it — the D1 cutover is complete.
-  const env = { TASKS_KV: kv, DB: d1, EDGE_AUTH_SECRET: EDGE_SECRET }
-  return { env, kvStore: store, d1 }
+  const env = { TASKS_KV: makeKV(), DB: d1, EDGE_AUTH_SECRET: EDGE_SECRET }
+  return { env, d1 }
 }
 
 const app = createTaskHandler()
@@ -92,18 +68,6 @@ async function req(
     /* non-json */
   }
   return { status: res.status, etag: res.headers.get('ETag'), json }
-}
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
 }
 
 /** Count rows in a table for a user, straight from SQLite. */
@@ -426,11 +390,6 @@ async function main() {
   await sectionD_boardOCC()
   await sectionE_atomicMove()
   await sectionG_newUser()
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

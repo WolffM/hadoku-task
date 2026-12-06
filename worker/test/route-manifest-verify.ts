@@ -21,52 +21,24 @@ import { createTaskHandler } from '../src/index'
 import { ROUTE_MANIFEST } from '../src/route-manifest'
 import { collectRouteManifest } from './lib/route-manifest'
 import { makeSqliteD1 } from './lib/d1-sqlite'
-import { join } from 'node:path'
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
 const ORIGIN = 'https://task-api.hadoku.me'
 
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(title: string) {
-  console.log(`\n${title}`)
-}
-
 /** KV that counts reads per key, so the throttle's passes can be counted. */
-function makeKV() {
-  const store = new Map<string, string>()
+function makeCountingKV() {
+  const kv = makeKV()
   const reads = new Map<string, number>()
-  return {
-    kv: {
-      async get(key: string, type?: string) {
-        reads.set(key, (reads.get(key) ?? 0) + 1)
-        const v = store.get(key)
-        if (v === undefined) return null
-        return type === 'json' ? JSON.parse(v) : v
-      },
-      async put(key: string, val: unknown) {
-        store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-      },
-      async delete(key: string) {
-        store.delete(key)
-      }
-    },
-    reads
+  const get = kv.get
+  kv.get = (key: string, type?: string) => {
+    reads.set(key, (reads.get(key) ?? 0) + 1)
+    return get(key, type)
   }
+  return { kv, reads }
 }
 
 function makeEnv() {
-  const { kv, reads } = makeKV()
+  const { kv, reads } = makeCountingKV()
   return {
     env: { TASKS_KV: kv, DB: makeSqliteD1(MIGRATION), EDGE_AUTH_SECRET: EDGE_SECRET },
     reads
@@ -235,12 +207,6 @@ async function main() {
       `status=${res.status}`
     )
   }
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)

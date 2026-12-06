@@ -17,21 +17,7 @@
  * Called directly: these are pure functions.
  */
 import { repoServiceKeyName, automationRunnerName } from '../src/routes/share-naming'
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
-}
+import { check, section, run } from './lib/harness'
 
 function main() {
   console.log('share naming convention')
@@ -117,9 +103,6 @@ function main() {
       typeof automationRunnerName
     >[0]) === 'tenhands-service-key'
   )
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main()
+run(main)

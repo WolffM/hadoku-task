@@ -12,36 +12,10 @@
  *
  * Run via: pnpm run test:worker  (or `... storage-access-verify`).
  */
-import { join } from 'node:path'
 import { TIER_RANK } from '@wolffm/worker-utils'
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-
-const EDGE_SECRET = 'test-edge-secret'
-const MIGRATION = join(process.cwd(), 'worker/migrations')
-
-function makeKV() {
-  const store = new Map<string, string>()
-  return {
-    async get(key: string, type?: string) {
-      const v = store.get(key)
-      if (v === undefined) return null
-      return type === 'json' ? JSON.parse(v) : v
-    },
-    async put(key: string, val: unknown) {
-      store.set(key, typeof val === 'string' ? val : JSON.stringify(val))
-    },
-    async delete(key: string) {
-      store.delete(key)
-    },
-    async list({ prefix }: { prefix?: string } = {}) {
-      return {
-        keys: [...store.keys()].filter(k => k.startsWith(prefix ?? '')).map(name => ({ name })),
-        list_complete: true
-      }
-    }
-  }
-}
+import { EDGE_SECRET, MIGRATION, check, section, makeKV, run } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const env = {
@@ -85,21 +59,6 @@ async function req(
     json = null
   }
   return { status: res.status, json }
-}
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
 }
 
 const ANON: Caller = { tier: 'public' }
@@ -212,12 +171,6 @@ async function main() {
   check('health', (await req(ANON, 'GET', '/task/api/health')).status === 200)
   check('validate-key', (await req(ANON, 'POST', '/task/api/validate-key', {})).status !== 401)
   check('openapi.json', (await req(ANON, 'GET', '/task/api/openapi.json')).status === 200)
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+run(main)

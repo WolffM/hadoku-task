@@ -13,23 +13,9 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { check, section, summary } from './lib/harness'
 
 const SCRIPT = join(process.cwd(), 'themes/scripts/check-usage.mjs')
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(t: string) {
-  console.log(`\n${t}`)
-}
 
 /** Run the gate over a single .tsx holding `source`. */
 function lint(source: string) {
@@ -116,5 +102,4 @@ fails(
   'text-warning is a fill colour'
 )
 
-console.log(`\n${pass} passed, ${fail} failed`)
-if (fail) process.exit(1)
+summary()

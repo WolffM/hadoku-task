@@ -17,21 +17,7 @@
 import { createTaskHandler } from '../src/index'
 import { buildOpenAPISpec } from '../src/openapi-builder'
 import { OPENAPI_SPEC } from '../src/openapi-spec'
-
-let pass = 0
-let fail = 0
-function check(name: string, cond: boolean, detail = '') {
-  if (cond) {
-    pass++
-    console.log(`  ✓ ${name}`)
-  } else {
-    fail++
-    console.log(`  ✗ ${name}  ${detail}`)
-  }
-}
-function section(title: string) {
-  console.log(`\n${title}`)
-}
+import { check, section, run } from './lib/harness'
 
 /** Where two strings first differ, with a little context — a 90 KB one-line
  * JSON diff is otherwise unreadable. */
@@ -84,12 +70,6 @@ async function main() {
       `length=${body.length}`
     )
   }
-
-  console.log(`\n${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
 }
 
-main().catch(e => {
-  console.error('HARNESS ERROR:', e)
-  process.exit(1)
-})
+run(main)
