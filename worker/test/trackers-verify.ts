@@ -25,7 +25,15 @@ import { join } from 'node:path'
 import { createTaskHandler } from '../src/index'
 import { eraseAccountData } from '../src/account-erase'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { MIGRATION, check, makeSessionsKV, run, edgeRequest, workerEnv } from './lib/harness'
+import {
+  MIGRATION,
+  check,
+  makeSessionsKV,
+  run,
+  edgeRequest,
+  workerEnv,
+  section
+} from './lib/harness'
 
 interface User {
   key: string
@@ -79,8 +87,6 @@ async function req(user: User, method: string, path: string, body?: unknown) {
   const r = await edgeRequest<Body>(app, env, user, method, path, body)
   return { status: r.status, json: r.json ?? { error: r.text } }
 }
-
-const section = (t: string) => console.log(`\n${t}`)
 
 const tr = (ref: string, rest = '') => `/task/api/boards/${encodeURIComponent(ref)}/trackers${rest}`
 const rowCount = async (sql: string, ...args: unknown[]) =>

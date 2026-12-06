@@ -42,16 +42,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import {
-  MIGRATION,
-  check,
-  section,
-  run,
-  edgeRequest,
-  mcpCall,
-  storedTaskTag,
-  workerEnv
-} from './lib/harness'
+import { MIGRATION, check, section, run, storedTaskTag, workerEnv, asCaller } from './lib/harness'
 
 // THE BOARD'S REPO AND THE RUNNER'S REPO MUST DIFFER HERE. They used to be one
 // constant, and that single fact is why this harness stayed green through three
@@ -159,11 +150,7 @@ interface Body {
   content?: { text: string }[]
 }
 
-const req = (method: string, path: string, body?: unknown) =>
-  edgeRequest<Body>(app, env, USER, method, path, body)
-
-const mcp = (tool: string, toolArgs: Record<string, unknown> = {}) =>
-  mcpCall<Body>(app, env, USER, tool, toolArgs)
+const { req, mcp } = asCaller<Body>(app, env, USER)
 
 /**
  * Drag `ids` into `tag` the way the board's drop handler does — the batch endpoint.

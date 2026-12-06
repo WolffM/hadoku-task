@@ -233,6 +233,18 @@ export async function mcpCall<R = McpResult>(
   return r.json.result ?? ({} as R)
 }
 
+/**
+ * A harness that acts as one caller throughout: `req` and `mcp` with the app,
+ * env and identity already bound.
+ */
+export function asCaller<B = Record<string, unknown>>(app: TestApp, env: unknown, who: Identity) {
+  return {
+    req: (method: string, path: string, body?: unknown) =>
+      edgeRequest<B>(app, env, who, method, path, body),
+    mcp: (tool: string, args: Record<string, unknown> = {}) => mcpCall<B>(app, env, who, tool, args)
+  }
+}
+
 // ---------------------------------------------------------------- D1 reads
 
 /** A task's PERSISTED tag, read out of SQLite rather than echoed by a response. */

@@ -26,7 +26,15 @@
 import { createTaskHandler } from '../src/index'
 import { eraseAccountData } from '../src/account-erase'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { MIGRATION, check, makeSessionsKV, run, edgeRequest, workerEnv } from './lib/harness'
+import {
+  MIGRATION,
+  check,
+  makeSessionsKV,
+  run,
+  edgeRequest,
+  workerEnv,
+  section
+} from './lib/harness'
 
 const CDN_UPLOAD = 'https://hadoku.me/cdn/api/upload'
 const TASK_SERVICE_KEY = 'task-service-key'
@@ -94,7 +102,6 @@ async function req(
   return { status: r.status, json: (r.json ?? { error: r.text }) as Json }
 }
 
-const section = (t: string) => console.log(`\n${t}`)
 const rowCount = async (sql: string, ...args: unknown[]) =>
   Number(
     (await (d1 as unknown as D1Database)

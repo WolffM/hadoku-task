@@ -35,7 +35,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { MIGRATION, check, run, edgeRequest, mcpCall, workerEnv } from './lib/harness'
+import { MIGRATION, check, run, workerEnv, asCaller, section } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 const env = workerEnv(d1)
@@ -58,13 +58,7 @@ type Body = Record<string, unknown> & {
   token?: string
 }
 
-const req = (method: string, path: string, body?: unknown) =>
-  edgeRequest<Body>(app, env, OWNER, method, path, body)
-
-const mcp = (tool: string, args: Record<string, unknown> = {}) =>
-  mcpCall<Body>(app, env, OWNER, tool, args)
-
-const section = (t: string) => console.log(`\n${t}`)
+const { req, mcp } = asCaller<Body>(app, env, OWNER)
 
 /** SHA-256 hex of the UTF-8 notes — the published `ifNotesHash` definition. */
 async function hashNotes(notes: string): Promise<string> {

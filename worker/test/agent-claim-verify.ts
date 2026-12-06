@@ -20,7 +20,7 @@
  */
 import { createTaskHandler } from '../src/index'
 import { makeSqliteD1, type FakeD1 } from './lib/d1-sqlite'
-import { MIGRATION, check, section, run, edgeRequest, mcpCall, workerEnv } from './lib/harness'
+import { MIGRATION, check, section, run, workerEnv, asCaller } from './lib/harness'
 
 const d1: FakeD1 = makeSqliteD1(MIGRATION)
 
@@ -33,11 +33,7 @@ import { type Body, type Ctx } from './scenarios/agent-claim-context'
 import { runClaimProtocol } from './scenarios/agent-claim-protocol'
 import { runAgentSurface } from './scenarios/agent-claim-surface'
 
-const req = (method: string, path: string, body?: unknown) =>
-  edgeRequest<Body>(app, env, OWNER, method, path, body)
-
-const mcp = (tool: string, args: Record<string, unknown> = {}) =>
-  mcpCall<Body>(app, env, OWNER, tool, args)
+const { req, mcp } = asCaller<Body>(app, env, OWNER)
 
 async function tag(taskId: string): Promise<string | null | undefined> {
   const r = await req('GET', '/task/api/tasks?boardId=auto')
