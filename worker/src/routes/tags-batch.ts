@@ -341,7 +341,36 @@ export function createTagsBatchRoutes() {
     )
   })
 
-  // Batch Update Tags (with boardId in URL)
+  // Batch Update Tags. The canonical route takes the board in its path; the
+  // /batch-tag legacy alias reads it from the body. Both share one body and
+  // one response set.
+  const batchUpdateTagsBody = {
+    content: {
+      'application/json': {
+        schema: BatchUpdateTagsInputSchema
+      }
+    }
+  }
+  const batchUpdateTagsResponses = {
+    200: {
+      description: 'Tags updated successfully',
+      content: {
+        'application/json': {
+          schema: BatchUpdateTagsResponseSchema
+        }
+      }
+    },
+    400: {
+      description: 'Invalid request',
+      content: {
+        'application/json': {
+          schema: ErrorResponseSchema
+        }
+      }
+    },
+    ...boardErrorResponses
+  }
+
   const batchUpdateTagsWithParamRoute = createRoute({
     method: 'post',
     path: '/boards/{boardId}/tasks/batch/update-tags',
@@ -352,33 +381,9 @@ export function createTagsBatchRoutes() {
       params: z.object({
         boardId: z.string().openapi({ example: 'main' })
       }),
-      body: {
-        content: {
-          'application/json': {
-            schema: BatchUpdateTagsInputSchema
-          }
-        }
-      }
+      body: batchUpdateTagsBody
     },
-    responses: {
-      200: {
-        description: 'Tags updated successfully',
-        content: {
-          'application/json': {
-            schema: BatchUpdateTagsResponseSchema
-          }
-        }
-      },
-      400: {
-        description: 'Invalid request',
-        content: {
-          'application/json': {
-            schema: ErrorResponseSchema
-          }
-        }
-      },
-      ...boardErrorResponses
-    }
+    responses: batchUpdateTagsResponses
   })
 
   app.openapi(batchUpdateTagsWithParamRoute, async c => {
@@ -394,41 +399,14 @@ export function createTagsBatchRoutes() {
     return batchUpdateTags(c, boardId, c.req.valid('json'))
   })
 
-  // Batch Update Tags (legacy alias)
   const batchUpdateTagsLegacyRoute = createRoute({
     method: 'patch',
     path: '/batch-tag',
     tags: ['Batch'],
     summary: 'Batch update tags (legacy)',
     description: 'Legacy alias for batch tag updates',
-    request: {
-      body: {
-        content: {
-          'application/json': {
-            schema: BatchUpdateTagsInputSchema
-          }
-        }
-      }
-    },
-    responses: {
-      200: {
-        description: 'Tags updated successfully',
-        content: {
-          'application/json': {
-            schema: BatchUpdateTagsResponseSchema
-          }
-        }
-      },
-      400: {
-        description: 'Invalid request',
-        content: {
-          'application/json': {
-            schema: ErrorResponseSchema
-          }
-        }
-      },
-      ...boardErrorResponses
-    }
+    request: { body: batchUpdateTagsBody },
+    responses: batchUpdateTagsResponses
   })
 
   app.openapi(batchUpdateTagsLegacyRoute, async c => {
@@ -443,119 +421,80 @@ export function createTagsBatchRoutes() {
     return batchUpdateTags(c, boardId, c.req.valid('json'))
   })
 
-  // Batch Move Tasks
+  // Batch Move Tasks. /batch-move is the legacy alias, still called by the
+  // app's batch client and the Kate plugin; both run one handler.
+  const batchMoveTasksRequest = {
+    body: {
+      content: {
+        'application/json': {
+          schema: BatchMoveTasksInputSchema
+        }
+      }
+    }
+  }
+  const batchMoveTasksResponses = {
+    200: {
+      description: 'Tasks moved successfully',
+      content: {
+        'application/json': {
+          schema: BatchMoveTasksResponseSchema
+        }
+      }
+    },
+    400: {
+      description: 'Invalid request',
+      content: {
+        'application/json': {
+          schema: ErrorResponseSchema
+        }
+      }
+    }
+  }
+
+  function batchMoveTasks(c: Context<AppContext>, path: string) {
+    logRequest('POST', path, {
+      userType: c.get('authContext').userType
+    })
+
+    return handleBatchOperation(
+      c,
+      ['sourceBoardId', 'targetBoardId', 'taskIds'],
+      (storage, auth, body) =>
+        TaskHandlers.batchMoveTasks(
+          storage,
+          auth,
+          body as { sourceBoardId: string; targetBoardId: string; taskIds: string[] }
+        ),
+      (body, sessionId) => [
+        boardLockKey(sessionId, body.sourceBoardId as string),
+        boardLockKey(sessionId, body.targetBoardId as string)
+      ]
+    )
+  }
+
   const batchMoveTasksRoute = createRoute({
     method: 'post',
     path: '/batch/move-tasks',
     tags: ['Batch'],
     summary: 'Batch move tasks',
     description: 'Moves multiple tasks from one board to another',
-    request: {
-      body: {
-        content: {
-          'application/json': {
-            schema: BatchMoveTasksInputSchema
-          }
-        }
-      }
-    },
-    responses: {
-      200: {
-        description: 'Tasks moved successfully',
-        content: {
-          'application/json': {
-            schema: BatchMoveTasksResponseSchema
-          }
-        }
-      },
-      400: {
-        description: 'Invalid request',
-        content: {
-          'application/json': {
-            schema: ErrorResponseSchema
-          }
-        }
-      }
-    }
+    request: batchMoveTasksRequest,
+    responses: batchMoveTasksResponses
   })
 
-  app.openapi(batchMoveTasksRoute, async c => {
-    logRequest('POST', '/task/api/batch/move-tasks', {
-      userType: c.get('authContext').userType
-    })
+  app.openapi(batchMoveTasksRoute, async c => batchMoveTasks(c, '/task/api/batch/move-tasks'))
 
-    return handleBatchOperation(
-      c,
-      ['sourceBoardId', 'targetBoardId', 'taskIds'],
-      (storage, auth, body) =>
-        TaskHandlers.batchMoveTasks(
-          storage,
-          auth,
-          body as { sourceBoardId: string; targetBoardId: string; taskIds: string[] }
-        ),
-      (body, sessionId) => [
-        boardLockKey(sessionId, body.sourceBoardId as string),
-        boardLockKey(sessionId, body.targetBoardId as string)
-      ]
-    )
-  })
-
-  // Batch Move Tasks (legacy alias)
   const batchMoveLegacyRoute = createRoute({
     method: 'post',
     path: '/batch-move',
     tags: ['Batch'],
     summary: 'Batch move tasks (legacy)',
     description: 'Legacy alias for batch move tasks',
-    request: {
-      body: {
-        content: {
-          'application/json': {
-            schema: BatchMoveTasksInputSchema
-          }
-        }
-      }
-    },
-    responses: {
-      200: {
-        description: 'Tasks moved successfully',
-        content: {
-          'application/json': {
-            schema: BatchMoveTasksResponseSchema
-          }
-        }
-      },
-      400: {
-        description: 'Invalid request',
-        content: {
-          'application/json': {
-            schema: ErrorResponseSchema
-          }
-        }
-      }
-    }
+    request: batchMoveTasksRequest,
+    responses: batchMoveTasksResponses
   })
 
-  app.openapi(batchMoveLegacyRoute, async c => {
-    logRequest('POST', '/task/api/batch-move', {
-      userType: c.get('authContext').userType
-    })
-
-    return handleBatchOperation(
-      c,
-      ['sourceBoardId', 'targetBoardId', 'taskIds'],
-      (storage, auth, body) =>
-        TaskHandlers.batchMoveTasks(
-          storage,
-          auth,
-          body as { sourceBoardId: string; targetBoardId: string; taskIds: string[] }
-        ),
-      (body, sessionId) => [
-        boardLockKey(sessionId, body.sourceBoardId as string),
-        boardLockKey(sessionId, body.targetBoardId as string)
-      ]
-    )
-  })
+  app.openapi(batchMoveLegacyRoute, async c => batchMoveTasks(c, '/task/api/batch-move'))
 
   // Batch Delete Boards (#86)
   const batchDeleteBoardsRoute = createRoute({

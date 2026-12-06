@@ -366,6 +366,25 @@ async function sectionE_atomicMove() {
     (r.json as { moved?: number })?.moved === 1,
     JSON.stringify(r.json)
   )
+
+  // The /batch-move legacy alias (what the app's batch client and the Kate
+  // plugin call) runs the same handler: move m2 back the other way.
+  const legacy = await req(env, 'POST', '/task/api/batch-move', {
+    body: { sourceBoardId: 'main', targetBoardId: 'target', taskIds: ['m2'] }
+  })
+  check(
+    'legacy /batch-move → 200 moved:1',
+    legacy.status === 200 && (legacy.json as { moved?: number })?.moved === 1,
+    `status=${legacy.status} ${JSON.stringify(legacy.json)}`
+  )
+  check(
+    'legacy /batch-move: m2 row board_id = target',
+    rowCount(
+      d1,
+      "SELECT COUNT(*) n FROM tasks WHERE user_id=? AND id='m2' AND board_id='target'",
+      sid
+    ) === 1
+  )
 }
 
 async function sectionG_newUser() {
