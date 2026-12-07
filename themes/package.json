@@ -93,7 +93,7 @@
   "author": "WolffM",
   "license": "MIT",
   "dependencies": {
-    "@wolffm/prefs-client": "^1.2.4",
+    "@wolffm/prefs-client": "^1.2.5",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

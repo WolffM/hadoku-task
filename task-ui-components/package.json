@@ -71,7 +71,7 @@
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@vitejs/plugin-react": "^5.2.0",
-    "@wolffm/prefs-client": "^1.2.4",
+    "@wolffm/prefs-client": "^1.2.5",
     "@wolffm/themes": "workspace:*",
     "typescript": "^5.9.3",
     "uqr": "0.1.3",
