@@ -12,6 +12,7 @@
  * its JUnit report, and a harness exits non-zero on any ✗.
  */
 import { join } from 'node:path'
+import type { KeyRegistryRecord } from '@wolffm/worker-utils/identity'
 import type { FakeD1 } from './d1-sqlite'
 
 /** The X-Edge-Auth value every harness env binds as EDGE_AUTH_SECRET. */
@@ -86,19 +87,14 @@ export function makeKV(store = new Map<string, string>()) {
   }
 }
 
-export interface SessionRecord {
-  userId?: string
-  name?: string
-  tier?: string
-  retiredAt?: number
-}
-
 /**
  * The read-only key registry (SESSIONS_KV): `key:{rawKey}` → its record. It
  * lists as well as gets, because resolving a grantee by NAME (how sharing and
- * the automation runner find a user) scans the `key:` prefix.
+ * the automation runner find a user) scans the `key:` prefix. Rows are the
+ * reader's view of worker-utils' one KeyRegistryRecord — Partial, as a row
+ * written before a field existed is real — never a local copy of its shape.
  */
-export function makeSessionsKV(entries: Record<string, SessionRecord>) {
+export function makeSessionsKV(entries: Record<string, Partial<KeyRegistryRecord>>) {
   const store = new Map<string, string>()
   for (const [rawKey, rec] of Object.entries(entries)) {
     store.set(`key:${rawKey}`, JSON.stringify(rec))
