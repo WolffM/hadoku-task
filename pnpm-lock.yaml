@@ -71,8 +71,8 @@ importers:
         specifier: ^1.0.18
         version: 1.0.18
       '@wolffm/e2e-harness':
-        specifier: ^0.2.76
-        version: 0.2.76(@playwright/test@1.65.1)(vitest@5.1.0(vite@7.3.8(yaml@2.9.1)))
+        specifier: ^0.2.77
+        version: 0.2.77(@playwright/test@1.65.1)(vitest@5.1.0(vite@7.3.8(yaml@2.9.1)))
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -847,8 +847,8 @@ packages:
     resolution: {integrity: sha512-ZnW1nQ9AkF7SiFWXM0Up+BnR7IuYnMZiTvJmiw8eZZ67h3UcUx2Ks4Zf8QxRpiAp6IMP85wTTLLK0HnGK0cMwQ==, tarball: https://npm.pkg.github.com/download/@wolffm/catalogue/1.0.18/a5d75f88b8a3a2e01c2be28c4788fe17d738113d}
     engines: {node: '>=18'}
 
-  '@wolffm/e2e-harness@0.2.76':
-    resolution: {integrity: sha512-fIsMKBm8OVIY2KUIKV9r6MsAuvpR/U8hurq10liV9djjOejClQkygN49RUJL8FcQAtLKyjJNFVSpjSDEahVFaw==, tarball: https://npm.pkg.github.com/download/@wolffm/e2e-harness/0.2.76/035bfde9a0b766a2f01491e2d74c5be942c31328}
+  '@wolffm/e2e-harness@0.2.77':
+    resolution: {integrity: sha512-5chB/KmgL7uZjKnP1SVH/RKgGurPFqSmtXFYylep5nR/g3H18Op+IgkFHs4muicD51D/WezQNNVfQKZcyVgMWQ==, tarball: https://npm.pkg.github.com/download/@wolffm/e2e-harness/0.2.77/0b8885bcdd63c8b7748aea6e67a81dcfb8a6dd4c}
     engines: {node: '>=18'}
     peerDependencies:
       '@playwright/test': '>=1.50.0'
@@ -3067,7 +3067,7 @@ snapshots:
 
   '@wolffm/catalogue@1.0.18': {}
 
-  '@wolffm/e2e-harness@0.2.76(@playwright/test@1.65.1)(vitest@5.1.0(vite@7.3.8(yaml@2.9.1)))':
+  '@wolffm/e2e-harness@0.2.77(@playwright/test@1.65.1)(vitest@5.1.0(vite@7.3.8(yaml@2.9.1)))':
     dependencies:
       '@playwright/test': 1.65.1
       '@wolffm/shared-vendor': 0.1.7
