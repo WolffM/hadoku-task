@@ -68,7 +68,7 @@
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
     "@wolffm/logger": "^1.4.8",
-    "@wolffm/prefs-client": "^1.2.5",
+    "@wolffm/prefs-client": "^1.2.6",
     "@wolffm/task-ui-components": "workspace:*",
     "@wolffm/themes": "workspace:*",
     "@wolffm/worker-utils": "^2.0.5",
@@ -87,7 +87,7 @@
     "@typescript-eslint/parser": "^8.74.0",
     "@vitejs/plugin-react": "^5.2.0",
     "@wolffm/catalogue": "^1.0.18",
-    "@wolffm/e2e-harness": "^0.2.74",
+    "@wolffm/e2e-harness": "^0.2.76",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.9",
