@@ -288,8 +288,8 @@ jobs:
           [ "$UI_CHANGED" = "true" ] || pin task-ui-components
           [ "$THEMES_CHANGED" = "true" ] || pin themes
 
-      # Build in dependency order: UI Components → Themes → Task
-      # themes FIRST: task-ui-components imports the theme model (context,
+      # Build in dependency order: Themes → UI Components here, Task after
+      # their gates (below). themes FIRST: task-ui-components imports the theme model (context,
       # icons, types) from it now, so its build needs themes/dist present.
       # This order was the other way round until the icons moved.
       - name: Build Themes package
@@ -297,11 +297,6 @@ jobs:
 
       - name: Build UI Components package
         run: pnpm --filter @wolffm/task-ui-components run build
-
-      - name: Build Task package
-        run: pnpm run build:all
-        env:
-          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
       # Skip a publish whose tarball is equivalent to the registry's newest:
       # same files and runtime manifest, only the version, commit SHA, chunk
@@ -324,14 +319,6 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
-      # Publish in dependency order: UI Components → Themes → Task, gated on the
-      # up-front change flags (steps.changes).
-      - name: Publish UI Components package
-        if: steps.changes.outputs.ui == 'true' && steps.version_ui.outputs.published != 'true' && steps.gate_ui.outputs.ships == 'true'
-        run: pnpm --filter @wolffm/task-ui-components publish --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Gate the Themes package publish
         id: gate_themes
         if: steps.changes.outputs.themes == 'true'
@@ -341,11 +328,20 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
-      - name: Publish Themes package
-        if: steps.changes.outputs.themes == 'true' && steps.version_themes.outputs.published != 'true' && steps.gate_themes.outputs.ships == 'true'
-        run: pnpm --filter @wolffm/themes publish --no-git-checks
+      # Built AFTER the two sibling gates and before any publish.
+      # src/utils/version.ts imports all three package.json files and puts
+      # their versions in the bundle, and pnpm publish turns `workspace:*`
+      # into the version that stands in the workspace. In enforce mode a
+      # skipped sibling's package.json goes back to the registry's newest, so
+      # a bundle built before the gates would name a sibling version that was
+      # never published: @wolffm/task 5.28.140 carries "4.23.55" in its entry
+      # chunk, and task-ui-components 4.23.55 was a would-skip (run
+      # 47939098388). Every build still finishes before the first publish, so
+      # a build that fails publishes nothing.
+      - name: Build Task package
+        run: pnpm run build:all
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
       - name: Gate the Task package publish
         id: gate_task
@@ -353,6 +349,20 @@ jobs:
         uses: WolffM/hadoku-actions/publish-gate@v1
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
+
+      # Publish in dependency order: UI Components → Themes → Task, gated on the
+      # up-front change flags (steps.changes).
+      - name: Publish UI Components package
+        if: steps.changes.outputs.ui == 'true' && steps.version_ui.outputs.published != 'true' && steps.gate_ui.outputs.ships == 'true'
+        run: pnpm --filter @wolffm/task-ui-components publish --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Themes package
+        if: steps.changes.outputs.themes == 'true' && steps.version_themes.outputs.published != 'true' && steps.gate_themes.outputs.ships == 'true'
+        run: pnpm --filter @wolffm/themes publish --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish Task package
         if: steps.changes.outputs.task == 'true' && steps.version_task.outputs.published != 'true' && steps.gate_task.outputs.ships == 'true'
