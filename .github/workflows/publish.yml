@@ -36,7 +36,14 @@ concurrency:
 jobs:
   publish:
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
+    # A hung run would hold its runner for six hours.
+    # 15 minutes is over twice its p95 in the 14 days to 2026-12-08
+    # (158s, slowest 212s, n=32), loaded claws included.
+    timeout-minutes: 15
     steps:
+      - name: Mark the start, so the reported duration is real
+        run: echo "JOB_STARTED_AT=$(date -u +%s)" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v6
         with:
           fetch-depth: 2
@@ -431,6 +438,18 @@ jobs:
   # runners: the publish job above staged the gated tarballs, and this hosted
   # job (no checkout, no secret) hands them to npm. Each
   # @hadoku/* package trusts exactly this repo and workflow file.
+
+      # A red run is seen by nobody unless it says so itself: nothing polls
+      # this repo. `always()` so a recovery reports too.
+      - name: Report the outcome so a silent failure can't hide
+        if: always()
+        uses: WolffM/hadoku-actions/report-job@v1
+        with:
+          job-name: task:publish
+          service-key: ${{ secrets.KEY_SERVICE_TASK }}
+          started-at: ${{ env.JOB_STARTED_AT }}
+          timeout-minutes: 15
+
   npmjs:
     needs: publish
     runs-on: ubuntu-latest

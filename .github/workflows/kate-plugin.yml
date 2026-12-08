@@ -45,7 +45,14 @@ jobs:
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
                github.event.pull_request.author_association)
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
+    # A hung run would hold its runner for six hours.
+    # 10 minutes is over twice its p95 in the 14 days to 2026-12-08
+    # (78s, slowest 78s, n=2), loaded claws included.
+    timeout-minutes: 10
     steps:
+      - name: Mark the start, so the reported duration is real
+        run: echo "JOB_STARTED_AT=$(date -u +%s)" >> "$GITHUB_ENV"
+
       # `sudo`, because this is a real machine rather than a root container.
       # The claws are provisioned with this exact set, so on the fleet these are
       # already-satisfied no-ops that only cost the `apt-get update`.
@@ -86,3 +93,14 @@ jobs:
       - name: Test
         working-directory: plugins/kate
         run: ctest --test-dir build --output-on-failure
+
+      # A red run is seen by nobody unless it says so itself: nothing polls
+      # this repo. `always()` so a recovery reports too.
+      - name: Report the outcome so a silent failure can't hide
+        if: always()
+        uses: WolffM/hadoku-actions/report-job@v1
+        with:
+          job-name: task:kate-plugin
+          service-key: ${{ secrets.KEY_SERVICE_TASK }}
+          started-at: ${{ env.JOB_STARTED_AT }}
+          timeout-minutes: 10
