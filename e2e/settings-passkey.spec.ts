@@ -618,6 +618,77 @@ test.describe('settings popout: a member deletes their own account', () => {
     expect(deletes).toBe(1)
   })
 
+  /**
+   * The edge erases the person's data in every app before it closes the
+   * account (prefs-api alone may take 15 s), and finishes even when the
+   * browser stops waiting (hadoku_site 252c1f646). A panel that gave up at
+   * 8 s told people a delete that went through had failed (#147).
+   */
+  test('a delete that takes longer than 8 s still lands', async ({ page }) => {
+    test.setTimeout(60_000)
+    await mockWhoami(page, { userType: 'member', name: 'Stranger', passkeys: 1 })
+    await page.route('**/session/account/delete', async route => {
+      await new Promise(r => setTimeout(r, 10_000))
+      await route
+        .fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ deleted: true })
+        })
+        .catch(() => undefined) // the browser already gave up on it: the old client did, at 8 s
+    })
+    await load(page)
+    const panel = await openSettings(page)
+    await panel.getByRole('tab', { name: 'Account' }).click()
+    await panel.getByRole('button', { name: 'Delete account' }).click()
+    const reloaded = page.waitForEvent('load', { timeout: 20_000 })
+    await panel.getByRole('button', { name: 'Delete for good' }).click()
+    await reloaded
+  })
+
+  /**
+   * The answer never arrives (the connection dropped, or the edge outran even
+   * the long timeout) but the account is closed: whoami says so, and that is
+   * the answer the person gets.
+   */
+  test('a delete whose answer is lost reads as done once whoami says signed out', async ({
+    page
+  }) => {
+    let closed = false
+    await page.route('**/session/whoami', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          closed ? { valid: false } : { valid: true, userType: 'member', name: 'Stranger' }
+        )
+      })
+    )
+    await page.route('**/session/account/delete', route => {
+      closed = true
+      return route.abort('connectionreset')
+    })
+    await load(page)
+    const panel = await openSettings(page)
+    await panel.getByRole('tab', { name: 'Account' }).click()
+    await panel.getByRole('button', { name: 'Delete account' }).click()
+    const reloaded = page.waitForEvent('load')
+    await panel.getByRole('button', { name: 'Delete for good' }).click()
+    await reloaded
+  })
+
+  test('a lost answer with the session still live is reported as not deleted', async ({ page }) => {
+    await mockWhoami(page, { userType: 'member', name: 'Stranger', passkeys: 1 })
+    await page.route('**/session/account/delete', route => route.abort('connectionreset'))
+    await load(page)
+    const panel = await openSettings(page)
+    await panel.getByRole('tab', { name: 'Account' }).click()
+    await panel.getByRole('button', { name: 'Delete account' }).click()
+    await panel.getByRole('button', { name: 'Delete for good' }).click()
+    await expect(panel.getByRole('alert')).toHaveText('Account not deleted')
+    await expect(panel.getByRole('button', { name: 'Delete for good' })).toBeEnabled()
+  })
+
   test('a guest deletes their own account too', async ({ page }) => {
     await mockWhoami(page, { userType: 'guest', name: 'Stranger', passkeys: 1 })
     await load(page)

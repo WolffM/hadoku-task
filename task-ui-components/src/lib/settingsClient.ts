@@ -127,19 +127,54 @@ export async function setContentLevel(level: number): Promise<ContentLevelState 
   }
 }
 
+// The delete waits on the edge erasing the person's data in every app, in
+// parallel, before it closes the account: each app has 8 s and prefs-api 15 s
+// (hadoku_site workers/edge-router/src/account-erase.ts). Under the shared 8 s
+// a delete that went through read as failed (#147). 30 s covers prefs-api's
+// worst case plus the close.
+const ACCOUNT_DELETE_TIMEOUT_MS = 30_000
+
 /** Delete the signed-in member's own account (edge-router refuses any key
- *  someone was handed). True when it is gone; the session cookie is cleared. */
+ *  someone was handed). True when it is gone; the session cookie is cleared.
+ *
+ *  The edge finishes a delete even when the browser stops waiting (hadoku_site
+ *  252c1f646), so a timeout or a dropped connection is not an answer: whoami
+ *  is. A session the edge no longer knows means the delete landed. An HTTP
+ *  refusal IS an answer and is reported as one: a 401 there may be a session
+ *  that simply expired, which deleted nothing. */
 export async function deleteOwnAccount(): Promise<boolean> {
+  let res: Response
   try {
-    const res = await fetch(ACCOUNT_DELETE, {
+    res = await fetch(ACCOUNT_DELETE, {
       method: 'POST',
       credentials: 'same-origin',
       headers: sessionHeaders(),
       body: '{}',
+      signal: AbortSignal.timeout(ACCOUNT_DELETE_TIMEOUT_MS)
+    })
+  } catch {
+    return sessionEnded()
+  }
+  if (!res.ok) return false
+  try {
+    return ((await res.json()) as { deleted?: boolean }).deleted === true
+  } catch {
+    return sessionEnded()
+  }
+}
+
+/** A fresh whoami (never the page's shared one, which predates the delete):
+ *  true only when the edge answered and no longer knows this session. */
+async function sessionEnded(): Promise<boolean> {
+  try {
+    const res = await fetch(SESSION_WHOAMI, {
+      credentials: 'same-origin',
+      headers: sessionHeaders(),
+      cache: 'no-store',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     })
     if (!res.ok) return false
-    return ((await res.json()) as { deleted?: boolean }).deleted === true
+    return ((await res.json()) as WhoamiBody).valid === false
   } catch {
     return false
   }
