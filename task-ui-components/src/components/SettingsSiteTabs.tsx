@@ -137,7 +137,7 @@ export function SettingsSiteTabs({
   const [passkeyMode, setPasskeyMode] = useState<'save' | 'signin' | null>(null)
   const [passkeyError, setPasskeyError] = useState<string | null>(null)
   // Delete account: one click arms it, a second, separate button confirms.
-  const [deleteStage, setDeleteStage] = useState<'idle' | 'confirm' | 'busy'>('idle')
+  const [deleteStage, setDeleteStage] = useState<'idle' | 'confirm' | 'busy' | 'pending'>('idle')
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const passkeyCtl = useRef<AbortController | null>(null)
   const cancelPasskey = useCallback((reason?: string) => passkeyCtl.current?.abort(reason), [])
@@ -597,12 +597,14 @@ export function SettingsSiteTabs({
 
           {/* A self-made account (guest, or member) can delete itself. The
               confirm is a separate button on its own line, so a double click
-              on Delete never confirms. */}
+              on Delete never confirms. A pending delete (a store's erase
+              missed; the edge finishes it, hadoku_site#818) leaves the session
+              valid until then, so it stays on this page with nothing to retry. */}
           {!resolving && (userType === 'guest' || userType === 'member') && (
             <section className="settings-popout__row settings-popout__row--stack">
               <span className="settings-popout__inline">
                 <span className="settings-popout__label settings-popout__label--grow">Account</span>
-                {deleteStage === 'idle' ? (
+                {deleteStage === 'pending' ? null : deleteStage === 'idle' ? (
                   <button
                     type="button"
                     className="settings-popout__btn"
@@ -624,7 +626,7 @@ export function SettingsSiteTabs({
                   </button>
                 )}
               </span>
-              {deleteStage !== 'idle' && (
+              {(deleteStage === 'confirm' || deleteStage === 'busy') && (
                 <span className="settings-popout__inline">
                   <button
                     type="button"
@@ -633,8 +635,12 @@ export function SettingsSiteTabs({
                     onClick={() => {
                       setDeleteStage('busy')
                       deleteOwnAccount()
-                        .then(deleted => {
-                          if (!deleted) {
+                        .then(result => {
+                          if (result === 'pending') {
+                            setDeleteStage('pending')
+                            return
+                          }
+                          if (result === 'failed') {
                             setDeleteError('Account not deleted')
                             setDeleteStage('confirm')
                             return
@@ -648,6 +654,12 @@ export function SettingsSiteTabs({
                   >
                     {deleteStage === 'busy' ? 'Deleting…' : 'Delete for good'}
                   </button>
+                </span>
+              )}
+              {deleteStage === 'pending' && (
+                <span className="settings-popout__hint" role="status">
+                  Deleting your account. One of the apps did not answer; it finishes on its own
+                  within the hour.
                 </span>
               )}
               {deleteError && (

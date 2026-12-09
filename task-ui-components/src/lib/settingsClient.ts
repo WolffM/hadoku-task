@@ -134,15 +134,21 @@ export async function setContentLevel(level: number): Promise<ContentLevelState 
 // worst case plus the close.
 const ACCOUNT_DELETE_TIMEOUT_MS = 30_000
 
+/** How a delete ended. `pending`: a store's erase missed, so the account is
+ *  still open and the edge owes the delete; its finisher completes it without
+ *  the person asking again (hadoku_site#818). */
+export type AccountDeleteResult = 'deleted' | 'pending' | 'failed'
+
 /** Delete the signed-in member's own account (edge-router refuses any key
- *  someone was handed). True when it is gone; the session cookie is cleared.
+ *  someone was handed). `deleted` when it is gone; the session cookie is
+ *  cleared.
  *
  *  The edge finishes a delete even when the browser stops waiting (hadoku_site
  *  252c1f646), so a timeout or a dropped connection is not an answer: whoami
  *  is. A session the edge no longer knows means the delete landed. An HTTP
  *  refusal IS an answer and is reported as one: a 401 there may be a session
  *  that simply expired, which deleted nothing. */
-export async function deleteOwnAccount(): Promise<boolean> {
+export async function deleteOwnAccount(): Promise<AccountDeleteResult> {
   let res: Response
   try {
     res = await fetch(ACCOUNT_DELETE, {
@@ -155,17 +161,19 @@ export async function deleteOwnAccount(): Promise<boolean> {
   } catch {
     return sessionEnded()
   }
-  if (!res.ok) return false
+  if (!res.ok) return 'failed'
   try {
-    return ((await res.json()) as { deleted?: boolean }).deleted === true
+    const body = (await res.json()) as { deleted?: boolean; pending?: boolean }
+    if (body.deleted === true) return 'deleted'
+    return res.status === 202 && body.pending === true ? 'pending' : 'failed'
   } catch {
     return sessionEnded()
   }
 }
 
 /** A fresh whoami (never the page's shared one, which predates the delete):
- *  true only when the edge answered and no longer knows this session. */
-async function sessionEnded(): Promise<boolean> {
+ *  `deleted` only when the edge answered and no longer knows this session. */
+async function sessionEnded(): Promise<AccountDeleteResult> {
   try {
     const res = await fetch(SESSION_WHOAMI, {
       credentials: 'same-origin',
@@ -173,10 +181,10 @@ async function sessionEnded(): Promise<boolean> {
       cache: 'no-store',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     })
-    if (!res.ok) return false
-    return ((await res.json()) as WhoamiBody).valid === false
+    if (!res.ok) return 'failed'
+    return ((await res.json()) as WhoamiBody).valid === false ? 'deleted' : 'failed'
   } catch {
-    return false
+    return 'failed'
   }
 }
 

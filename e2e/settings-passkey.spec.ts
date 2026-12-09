@@ -689,6 +689,60 @@ test.describe('settings popout: a member deletes their own account', () => {
     await expect(panel.getByRole('button', { name: 'Delete for good' })).toBeEnabled()
   })
 
+  /**
+   * A store's erase missed (hadoku_site#818): the edge owes the delete and an
+   * hourly finisher completes it, so it answers 202 pending. The account is
+   * still open and the session still valid, so the panel says the delete is
+   * under way and offers nothing to retry (#148).
+   */
+  test('a 202 pending delete says it is under way, not that it failed', async ({ page }) => {
+    await mockWhoami(page, { userType: 'member', name: 'Stranger', passkeys: 1 })
+    let deletes = 0
+    await page.route('**/session/account/delete', route => {
+      deletes++
+      return route.fulfill({
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          deleted: false,
+          pending: true,
+          failed: ['prefs'],
+          message: 'The delete is under way: a store did not answer, and it finishes on its own.'
+        })
+      })
+    })
+    await load(page)
+    const panel = await openSettings(page)
+    await panel.getByRole('tab', { name: 'Account' }).click()
+    await panel.getByRole('button', { name: 'Delete account' }).click()
+    await panel.getByRole('button', { name: 'Delete for good' }).click()
+    await expect(panel.getByRole('status')).toHaveText(
+      'Deleting your account. One of the apps did not answer; it finishes on its own within the hour.'
+    )
+    await expect(panel.getByRole('alert')).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: 'Delete for good' })).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: 'Delete account' })).toHaveCount(0)
+    expect(deletes).toBe(1)
+  })
+
+  test('a refused delete is reported as not deleted', async ({ page }) => {
+    await mockWhoami(page, { userType: 'member', name: 'Stranger', passkeys: 1 })
+    await page.route('**/session/account/delete', route =>
+      route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'Could not delete the account' })
+      })
+    )
+    await load(page)
+    const panel = await openSettings(page)
+    await panel.getByRole('tab', { name: 'Account' }).click()
+    await panel.getByRole('button', { name: 'Delete account' }).click()
+    await panel.getByRole('button', { name: 'Delete for good' }).click()
+    await expect(panel.getByRole('alert')).toHaveText('Account not deleted')
+    await expect(panel.getByRole('button', { name: 'Delete for good' })).toBeEnabled()
+  })
+
   test('a guest deletes their own account too', async ({ page }) => {
     await mockWhoami(page, { userType: 'guest', name: 'Stranger', passkeys: 1 })
     await load(page)
