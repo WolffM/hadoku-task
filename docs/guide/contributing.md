@@ -113,7 +113,8 @@ pnpm exec playwright test   # ~220 e2e specs against the real local stack, own f
 
 ## How it deploys
 
-A push to `main` that changes a package runs `publish.yml`, which versions,
+Once CI passes on a push to `main`, `publish.yml` runs on the commit CI passed
+and, for each package changed since the last version shipped, versions,
 builds and publishes `@wolffm/task`, `@wolffm/themes` and
 `@wolffm/task-ui-components` to GitHub Packages, then notifies the platform's
 site repo (`packages_updated`) so it can pick up the new versions. The Kate
@@ -121,8 +122,9 @@ plugin has no cloud deploy at all — `kate-plugin.yml` only compile-checks it;
 installing it is always a local `cmake --install` on the user's own machine.
 
 Before each publish, a `publish-gate` step compares the built tarball with
-the registry's newest and notes whether it would skip it as unchanged. It
-runs in report mode, so every change still publishes.
+the registry's newest and skips it when nothing shipped changed (only the
+version, the commit and chunk hashes moved). A manual dispatch always
+publishes.
 
 ## Trivia
 

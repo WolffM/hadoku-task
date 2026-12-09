@@ -1,17 +1,21 @@
 name: Publish Package
 
+# ONLY A GREEN CI PUBLISHES (the fleet CI standard, operator 2026-12-09;
+# hadoku_site docs/operations/CI_STANDARD.md). This used to run on its own
+# push, beside CI, so a red commit published as fast as a green one. It now
+# runs when CI finishes on main and publishes the commit CI passed. A red run
+# publishes nothing; the next green one carries everything since the last
+# version that shipped. `workflow_dispatch` publishes everything at main's head.
+#
+# workflow_run has no paths-ignore. The plugin- and docs-only commits it used
+# to skip change no package prefix, so "Detect changed packages" finds nothing
+# in them and nothing is versioned or published.
 on:
-  push:
-    branches:
-      - main  # Trigger on every push to main
-    paths-ignore:
-      # The Kate plugin and docs don't affect the published npm packages —
-      # skip the publish for plugin- or docs-only commits.
-      - 'plugins/**'
-      - 'docs/**'
-      - '**/*.md'
-      - '.github/workflows/kate-plugin.yml'
-  workflow_dispatch:  # Allow manual trigger
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
 
 # No commit carries a version. Each changed package's version is set below
 # (hadoku-actions/next-version: one patch above the registry's newest) in this
@@ -21,20 +25,27 @@ on:
 permissions:
   contents: read
   packages: write
-  # Read this workflow's own run history: the change check reaches back to
-  # the last commit a publish succeeded on.
-  actions: read
 
 # One publish at a time. Two overlapping runs walk the registry to the same
 # next version and the newer commit dies 409 unpublished
 # (hadoku-dataplatform#31). Never cancel-in-progress: a run stopped between
-# publishing and notifying ships a release hadoku_site never hears about.
+# publishing and notifying ships a release hadoku_site never hears about. Only
+# a run that can publish (a green CI, a dispatch) joins the group: a red CI's
+# run skips its job, and in the shared group it would take the one pending
+# slot from a green one.
 concurrency:
-  group: publish-${{ github.ref }}
+  group: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && 'publish' || format('publish-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   publish:
+    # A green CI on a push to main in this repo, or a dispatch. Never a pull
+    # request's CI, and never a fork's.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
     # A hung run would hold its runner for six hours.
     # 15 minutes is over twice its p95 in the 14 days to 2026-12-08
@@ -46,7 +57,11 @@ jobs:
 
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 2
+          # The commit CI passed, never github.sha: under workflow_run that is
+          # main's head when this run was created, which CI has not passed.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The range below reaches back to the last version shipped.
+          fetch-depth: 0
 
       - uses: WolffM/hadoku-actions/setup-pnpm@v1
         id: pnpm
@@ -54,69 +69,43 @@ jobs:
           npm-token: ${{ secrets.HADOKU_NPM_READ_TOKEN }}
           vault-key: ${{ secrets.KEY_SERVICE_TASK }}
 
+      # What this publish covers: from the commit the registry's newest of
+      # the three was published from (the oldest of their gitHeads) to the
+      # commit CI passed, so a red, skipped or failed run's changes are in the
+      # next green run's range. A dispatch, or a base it cannot trust, sets
+      # publish_all.
+      - name: Resolve the range this publish covers
+        id: range
+        uses: WolffM/hadoku-actions/publish-range@v1
+        with:
+          package-dirs: |
+            task-ui-components
+            themes
+            .
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
+
       - name: Detect changed packages
         id: changes
         env:
-          EVENT: ${{ github.event_name }}
-          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ steps.range.outputs.base }}
+          PUBLISH_ALL: ${{ steps.range.outputs.publish_all }}
+          REASON: ${{ steps.range.outputs.reason }}
         run: |
           ui=false; themes=false; task=false
 
           # A manual dispatch is an explicit "publish now", and it exists to
-          # recover a publish a push skipped — so it must never be vetoed by the
-          # same check that skipped it.
-          #
-          # This used to fall through to the HEAD~1 branch below, on the argument
-          # that re-evaluating the last commit still recovers a stranded publish.
-          # That holds for the version step, which reads the registry and so
-          # always has a fresh version to publish — but not for this gate, which
-          # vetoes the publish before it runs. A three-commit push where themes
-          # changed first left no dispatch that could ship it, and the only way
-          # out was a no-op commit under themes/.
-          if [ "$EVENT" = "workflow_dispatch" ]; then
-            echo "Manual dispatch: publishing every package unconditionally"
+          # recover a publish that was skipped, so it must never be vetoed by
+          # the same check that skipped it; publish-range says so for a base it
+          # cannot trust too.
+          if [ "$PUBLISH_ALL" = "true" ]; then
+            echo "Publishing every package unconditionally ($REASON)"
             echo "ui=true" >> $GITHUB_OUTPUT
             echo "themes=true" >> $GITHUB_OUTPUT
             echo "task=true" >> $GITHUB_OUTPUT
             exit 0
           fi
 
-          # Base of the comparison: the commit before the PUSH, which covers
-          # squash merges and multi-commit pushes alike. A branch's first push
-          # sends the all-zero sha and a force-push can name an unreachable
-          # commit; fall back to the last commit in both cases — a narrower range
-          # than the truth, but never a broken one.
-          BEFORE="${{ github.event.before }}"
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-            BEFORE="$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)"
-          elif ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            # Base is deeper than fetch-depth — pull just that commit, else fall
-            # back to the immediate parent.
-            git fetch --depth=1 origin "$BEFORE" 2>/dev/null || true
-            git cat-file -e "${BEFORE}^{commit}" 2>/dev/null || \
-              BEFORE="$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)"
-          fi
-          # The concurrency group keeps ONE run waiting, so a third push cancels it
-          # and its range is never diffed; a failed run strands its range too. Reach
-          # back to the last commit a publish SUCCEEDED on when that is older than the
-          # push base (hadoku-dataplatform#31). An unreadable history keeps the base.
-          last=$(node -e '
-            const file = process.env.GITHUB_WORKFLOW_REF.split("@")[0].split("/").pop();
-            const url = `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}` +
-              `/actions/workflows/${file}/runs?status=success&per_page=1` +
-              `&branch=${encodeURIComponent(process.env.GITHUB_REF_NAME)}`;
-            fetch(url, { headers: { authorization: `Bearer ${process.env.GH_TOKEN}`,
-                                    accept: "application/vnd.github+json" } })
-              .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-              .then(j => console.log(j.workflow_runs[0]?.head_sha ?? ""))
-              .catch(e => { console.error(e.message); process.exit(1); });
-          ') || { echo "::warning::Could not read the last successful publish; using the push base"; last=""; }
-          if [ -n "$last" ] && git cat-file -e "${last}^{commit}" 2>/dev/null \
-            && [ "$(git rev-parse "$last")" != "$(git rev-parse "$BEFORE")" ] \
-            && git merge-base --is-ancestor "$last" "$BEFORE"; then
-            echo "Last successful publish was ${last}, before the push base: widening the range to it"
-            BEFORE="$last"
-          fi
           echo "Comparing ${BEFORE}..HEAD"
           CHANGED="$(git diff --name-only "$BEFORE" HEAD)"
           echo "--- changed files ---"
@@ -226,10 +215,9 @@ jobs:
       #
       # `published: 'true'` means the registry's newest was published by this
       # very commit (its gitHead), so a re-run skips that publish and keeps the
-      # notify. CAVEAT, measured 2026-11-02: `pnpm publish` records NO gitHead
-      # (@wolffm/themes@5.13.17 and task@5.28.17 carry none), so here it is
-      # never 'true' and a re-run publishes one more patch. Harmless — newest
-      # wins — and pnpm publish stays: it is what rewrites `workspace:*`.
+      # notify. next-version writes the gitHead into package.json, so all three
+      # carry one (task 5.28.143, themes 5.14.27 and task-ui-components 4.23.57
+      # name 71bfd39, read 2026-12-09); publish-range above reads the same field.
       - name: Version UI Components package
         id: version_ui
         if: steps.changes.outputs.ui == 'true'
@@ -305,8 +293,9 @@ jobs:
       # dependency bump that changes nothing shipped then sets off no site
       # update, deploy or fan-out. A dispatch always ships.
       #
-      # REPORT MODE: `ships` is always 'true' and the would-be verdict is a
-      # notice. Only the publish steps (and the npmjs leg) read `ships`; the
+      # ENFORCE (2026-12-09, after the canaries in hadoku-craft and
+      # hadoku-events): a skip sets `ships` to 'false' and package.json back to
+      # the newest version. Only the publish steps (and the npmjs leg) read `ships`; the
       # registry check, the dispatch and the redeploy must not (check:repo-policy
       # enforces it), because after a skip package.json holds the newest
       # version and everything after the publish runs exactly as on a re-run.
@@ -315,6 +304,7 @@ jobs:
         if: steps.changes.outputs.ui == 'true'
         uses: WolffM/hadoku-actions/publish-gate@v1
         with:
+          mode: enforce
           package-dirs: task-ui-components
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
@@ -324,6 +314,7 @@ jobs:
         if: steps.changes.outputs.themes == 'true'
         uses: WolffM/hadoku-actions/publish-gate@v1
         with:
+          mode: enforce
           package-dirs: themes
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
@@ -347,6 +338,8 @@ jobs:
         id: gate_task
         if: steps.changes.outputs.task == 'true'
         uses: WolffM/hadoku-actions/publish-gate@v1
+        with:
+          mode: enforce
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
@@ -427,7 +420,7 @@ jobs:
         uses: WolffM/hadoku-actions/repo-action@v1
         with:
           verb: notify
-          body: '{"event_type":"packages_updated","client_payload":{"packages":${{ steps.published.outputs.packages }},"sha":"${{ github.sha }}"}}'
+          body: '{"event_type":"packages_updated","client_payload":{"packages":${{ steps.published.outputs.packages }},"sha":"${{ steps.range.outputs.sha }}"}}'
           service-key: ${{ secrets.KEY_SERVICE_TASK }}
 
       # npmjs copies, for builds outside the fleet (hadoku-actions/publish-npmjs).
