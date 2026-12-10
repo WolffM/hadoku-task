@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "src/server/index.ts",
+        "src/app/entry.tsx",
+        "src/editor/entry.tsx",
+        "worker/src/index.ts",
+        "src/test/*-verify.{ts,mjs}",
+        "worker/test/*-verify.{ts,mjs}",
+        "worker/test/lib/route-manifest.ts",
+        "worker/test/lib/openapi-spec.ts",
+        "worker/src/openapi-builder.ts"
+      ]
+    },
+    "themes": {
+      "entry": ["src/index.ts", "scripts/*.mjs"]
+    },
+    "task-ui-components": {}
+  },
+  "ignoreIssues": {
+    "themes/src/icons/registry.generated.ts": ["exports"]
+  }
+}

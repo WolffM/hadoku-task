@@ -85,10 +85,10 @@ const TASK_PREFS = `${PREFS_BASE}/api/v1/task`
  * The SDK's localStorage cache of the task row: `prefs-cache:{userId}:{appId}`.
  * The local whoami shim answers `dev-uid` for every caller.
  */
-export const TASK_PREFS_CACHE_KEY = taskPrefsCacheKey('dev-uid')
+const TASK_PREFS_CACHE_KEY = taskPrefsCacheKey('dev-uid')
 
 /** The task row's cache key for `userId` (see asFreshUser). */
-export function taskPrefsCacheKey(userId: string): string {
+function taskPrefsCacheKey(userId: string): string {
   return `prefs-cache:${userId}:task`
 }
 

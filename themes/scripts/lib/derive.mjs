@@ -312,13 +312,3 @@ export function deriveTheme(input, notes = []) {
 
   return out
 }
-
-/** Tokens removed by the consolidation, with what replaces them. */
-export const REMOVED_TOKENS = {
-  '--color-primary-light': '--color-primary-bg',
-  '--color-danger-light': '--color-danger-bg',
-  '--color-danger-darker': '--color-danger-dark',
-  '--color-neutral-light': '--color-neutral-bg',
-  '--color-neutral-lighter': '--color-neutral-bg',
-  '--color-muted-bg': '--color-neutral-bg'
-}

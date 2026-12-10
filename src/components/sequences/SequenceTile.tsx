@@ -35,7 +35,7 @@ export function daysAgo(iso: string, now: Date): string {
 export const completedCount = (run: SequenceRun) =>
   new Set(run.nodes.filter(n => n.outcome === 'completed').map(n => n.position)).size
 
-export function lastRunText(runs: SequenceRun[], now: Date): string {
+function lastRunText(runs: SequenceRun[], now: Date): string {
   const last = runs[0]
   if (!last) return 'Not played yet'
   const when = daysAgo(last.startedAt, now)

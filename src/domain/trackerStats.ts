@@ -36,7 +36,7 @@ export function formatTrackerNumber(n: number): string {
 }
 
 /** "+3" / "−2" / "0": a signed count, with a real minus sign. */
-export function formatDelta(n: number): string {
+function formatDelta(n: number): string {
   if (n > 0) return `+${formatTrackerNumber(n)}`
   if (n < 0) return `−${formatTrackerNumber(-n)}`
   return '0'

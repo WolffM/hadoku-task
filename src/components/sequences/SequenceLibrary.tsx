@@ -30,9 +30,7 @@ export interface SequenceLibraryProps {
 
 type Tab = 'sequences' | 'exercises'
 
-export function sequenceLength(
-  s: Pick<SequenceSummary, 'nodeCount' | 'timedSeconds' | 'manualCount'>
-) {
+function sequenceLength(s: Pick<SequenceSummary, 'nodeCount' | 'timedSeconds' | 'manualCount'>) {
   const secs = s.timedSeconds + (s.nodeCount * COUNTDOWN_MS) / 1000
   return `${s.nodeCount} ${s.nodeCount === 1 ? 'exercise' : 'exercises'} · ${formatDuration(secs)}${
     s.manualCount > 0 ? ` + ${s.manualCount} untimed` : ''

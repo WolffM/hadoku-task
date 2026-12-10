@@ -54,7 +54,7 @@ export const STANDARD_BOARD: BoardTypeConfig = {
 }
 
 /** Two-track vertical flow for automation boards (§5.3). */
-export const AUTOMATION_BOARD: BoardTypeConfig = {
+const AUTOMATION_BOARD: BoardTypeConfig = {
   layout: 'two-track-flow',
   laneOrder: 'declared',
   laneLimit: { mobile: null, desktop: null },

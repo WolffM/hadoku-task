@@ -21,7 +21,7 @@ export type SettingsField =
   | SettingsButtonField
   | SettingsCustomField
 
-export interface BaseSettingsField {
+interface BaseSettingsField {
   id: string
   label: string
   description?: string

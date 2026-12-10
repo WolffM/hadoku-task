@@ -18,10 +18,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '@wolffm/themes'
 import '../number-input.css'
 
-export type NumberInputSize = 'sm' | 'md' | 'lg'
+type NumberInputSize = 'sm' | 'md' | 'lg'
 
-export interface NumberInputProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
+export interface NumberInputProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'type' | 'size'
+> {
   size?: NumberInputSize
   /** Labels for the two buttons; default "Increase" / "Decrease". */
   increaseLabel?: string

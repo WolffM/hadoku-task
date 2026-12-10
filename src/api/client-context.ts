@@ -123,12 +123,12 @@ export type SyncErrorReporter = (
  * refusal makes the local copy the WRONG one, and keeping it shows the user a
  * change that did not happen.
  */
-export function isDefinitiveRefusal(status: number): boolean {
+function isDefinitiveRefusal(status: number): boolean {
   return status >= 400 && status < 500 && status !== 408 && status !== 429
 }
 
 /** Read a domain error body without letting a non-JSON response become a second failure. */
-export async function readErrorDetail(r: globalThis.Response): Promise<SyncErrorDetail> {
+async function readErrorDetail(r: globalThis.Response): Promise<SyncErrorDetail> {
   const detail: SyncErrorDetail = { status: r.status }
   try {
     const body = (await r.json()) as { error?: unknown; code?: unknown }

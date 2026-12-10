@@ -93,7 +93,7 @@ export interface ContentLevelState {
 }
 
 /** GET the caller's current content level + tier ceiling. null on error. */
-export async function getContentLevel(): Promise<ContentLevelState | null> {
+async function getContentLevel(): Promise<ContentLevelState | null> {
   try {
     const res = await fetch(CONTENT_LEVEL_PATH, {
       credentials: 'same-origin',

@@ -12,7 +12,7 @@ import type {
 } from '../domain/trackers'
 import { adminHeaders } from './client-context'
 
-export class TrackerApiError extends Error {
+class TrackerApiError extends Error {
   constructor(
     message: string,
     readonly status: number,

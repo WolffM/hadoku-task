@@ -3,8 +3,8 @@
  * and installSelectMenus so both lists sit and flip identically.
  */
 
-export const MENU_GAP = 4
-export const MENU_MAX_HEIGHT = 280
+const MENU_GAP = 4
+const MENU_MAX_HEIGHT = 280
 
 export interface MenuPosition {
   left: number

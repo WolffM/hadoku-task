@@ -285,7 +285,7 @@ export function SequenceBuilder({ api, sequence, onSaved, onClose }: SequenceBui
 }
 
 /** Choose an exercise from the library, or make a new one and use it. */
-export function ExercisePicker({
+function ExercisePicker({
   api,
   onPick,
   onClose

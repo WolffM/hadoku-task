@@ -19,7 +19,7 @@ export function toDayString(date: Date): string {
  * Derive the *local* calendar-day string from an ISO timestamp. Used for DISPLAY
  * (which day a timed task occupies in the viewer's timezone). Empty input → null.
  */
-export function dayStringFromISO(iso: string | null | undefined): string | null {
+function dayStringFromISO(iso: string | null | undefined): string | null {
   if (!iso) return null
   return toDayString(new Date(iso))
 }
@@ -49,7 +49,7 @@ export function utcDayFromISO(iso: string | null | undefined): string | null {
  * tasks have no `startTime`, so they use the stored `date` as-is.
  * Null = not on the calendar.
  */
-export function taskDay(task: Task): string | null {
+function taskDay(task: Task): string | null {
   if (task.startTime) return dayStringFromISO(task.startTime)
   return task.date ?? null
 }
@@ -147,7 +147,7 @@ export function countUpcomingScheduled(tasks: Task[], from: Date): number {
  * (UTC) on a server. Anything that filters or reports a calendar server-side
  * must use this one, so the same task lands in the same window everywhere.
  */
-export function storedTaskDay(task: Task): string | null {
+function storedTaskDay(task: Task): string | null {
   return task.date ?? utcDayFromISO(task.startTime)
 }
 
@@ -202,22 +202,6 @@ export function createTimeOnDay(date: Date, hours: number, minutes: number): str
   const result = new Date(date)
   result.setHours(hours, minutes, 0, 0)
   return result.toISOString()
-}
-
-/**
- * Snap minutes to 15-minute increments
- */
-function snapToGrid(minutes: number): number {
-  return Math.round(minutes / 15) * 15
-}
-
-/**
- * Calculate minutes from Y position in the calendar grid
- */
-export function getMinutesFromY(y: number, containerTop: number, hourHeight: number): number {
-  const relativeY = y - containerTop
-  const minutes = (relativeY / hourHeight) * 60
-  return snapToGrid(Math.max(0, Math.min(24 * 60 - 15, minutes)))
 }
 
 /**

@@ -63,7 +63,7 @@ const v = (name: string) => `--color-${name}`
  * shift meant for the fill would tint that text, and contrast is what decides
  * it, not the family colour.
  */
-export const GROUPS: TokenGroup[] = [
+const GROUPS: TokenGroup[] = [
   {
     id: 'surfaces',
     label: 'Surfaces',
@@ -119,7 +119,7 @@ export function effectiveTokens(original: ThemeTokens, draft: ThemeDraft): Theme
 }
 
 /** Same colour, whatever the spelling (`white` vs `#ffffff`, case, spacing). */
-export function sameColor(a: string, b: string): boolean {
+function sameColor(a: string, b: string): boolean {
   try {
     return normalizeColor(a) === normalizeColor(b)
   } catch {

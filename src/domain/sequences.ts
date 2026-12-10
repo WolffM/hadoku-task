@@ -10,7 +10,7 @@
 import { tierAtLeast } from '@wolffm/worker-utils/auth'
 
 export type NodeMode = 'timed' | 'manual'
-export type RunStatus = 'active' | 'completed' | 'stopped'
+type RunStatus = 'active' | 'completed' | 'stopped'
 export type NodeOutcome = 'completed' | 'skipped' | 'rewound' | 'stopped'
 
 export interface Exercise {
@@ -29,7 +29,7 @@ export interface Exercise {
   updatedAt: string
 }
 
-export interface SequenceNode {
+interface SequenceNode {
   position: number
   mode: NodeMode
   seconds: number | null
@@ -64,7 +64,7 @@ export interface SequenceNodeInput {
   seconds?: number | null
 }
 
-export interface RunNode {
+interface RunNode {
   seq: number
   position: number
   exerciseId: string

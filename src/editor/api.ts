@@ -4,18 +4,11 @@
  * `friend`, so the dev harness asks for `service` explicitly (X-Dev-Tier,
  * which only worker/test/dev-server.ts reads).
  */
-import type { TokenEdits } from '@wolffm/themes/contract'
+import type { TokenChange, TokenEdits } from '@wolffm/themes/contract'
 
-export interface ThemeSource {
+interface ThemeSource {
   commit: string
   css: string
-}
-
-export interface TokenChange {
-  theme: string
-  token: string
-  from: string
-  to: string
 }
 
 export type SaveResult =
