@@ -30,6 +30,7 @@
 const CONTENT_LEVEL_PATH = '/prefs/api/v1/content-level'
 const SESSION_NAME = '/session/name'
 const ACCOUNT_DELETE = '/session/account/delete'
+const SESSION_LOGOUT = '/session/logout'
 const SESSION_WHOAMI = '/session/whoami'
 
 /**
@@ -124,6 +125,24 @@ export async function setContentLevel(level: number): Promise<ContentLevelState 
     return stored
   } catch {
     return null
+  }
+}
+
+/** End this browser's session: the edge revokes it and clears the cookie
+ *  (hadoku_site edge-router `POST /session/logout`). True when the edge said
+ *  so; any other answer leaves the person signed in. */
+export async function logOut(): Promise<boolean> {
+  try {
+    const res = await fetch(SESSION_LOGOUT, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: sessionHeaders(),
+      body: '{}',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    })
+    return res.ok
+  } catch {
+    return false
   }
 }
 
@@ -281,7 +300,7 @@ export async function whoami(): Promise<Identity> {
 }
 
 /**
- * Where a "Switch key" control sends the user when the inline sign-in client
+ * Where the "Sign in" control sends the user when the inline sign-in client
  * (`loadSignIn()`) can't be loaded: the site's sign-in page, which brings them
  * back here afterwards.
  *

@@ -1,7 +1,7 @@
 import { test, expect } from '@wolffm/e2e-harness/playwright'
 
 /**
- * Inline "Switch key" against production, through the site's REAL sign-in
+ * Inline "Sign in" against production, through the site's REAL sign-in
  * client (hadoku.me/auth/sign-in.js — the /auth page's own code path: funnel
  * token, fingerprint, /session/create).
  *
@@ -52,7 +52,7 @@ test.describe('Inline sign-in (production)', () => {
     const openForm = async () => {
       await page.getByRole('button', { name: 'User settings' }).click()
       await page.getByRole('tab', { name: 'Account' }).click()
-      await page.getByRole('button', { name: 'Switch key' }).click()
+      await page.getByRole('button', { name: 'Sign in' }).click()
       return page.locator('.settings-popout__panel form')
     }
 

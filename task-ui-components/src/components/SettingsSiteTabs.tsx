@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { NAME_EVENT, type NameEventDetail } from '../lib/nameEvent'
 import {
   deleteOwnAccount,
+  logOut,
   setContentLevel,
   setDisplayName,
   loadSignIn,
@@ -88,12 +89,20 @@ export interface SettingsSiteTabsProps {
   /** A guest's "Link your account": opens the verify dialog. */
   onLinkAccount: () => void
   serviceGrants: number
-  /** The Switch key form is open; outlives a close of the popout. */
+  /** The sign-in form is open; outlives a close of the popout. */
   keyFormOpen: boolean
   setKeyFormOpen: (open: boolean) => void
   /** The avatar dialog is the shell's to know about: its Escape is not the popout's. */
   avatarOpen: boolean
   setAvatarOpen: (open: boolean) => void
+}
+
+/** This browser is signed out (a log out, or its account deleted): forget the
+ *  session the page kept and leave for the front page. */
+function leaveSignedOut() {
+  localStorage.removeItem('hadoku_session_id')
+  localStorage.removeItem('hadoku_user_type')
+  window.location.assign('/')
 }
 
 export function SettingsSiteTabs({
@@ -139,8 +148,29 @@ export function SettingsSiteTabs({
   // Delete account: one click arms it, a second, separate button confirms.
   const [deleteStage, setDeleteStage] = useState<'idle' | 'confirm' | 'busy' | 'pending'>('idle')
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  // Log out: one click, except where it cannot be undone (below), which arms
+  // a separate confirm, as Delete account does.
+  const [logoutStage, setLogoutStage] = useState<'idle' | 'confirm' | 'busy'>('idle')
+  const [logoutError, setLogoutError] = useState<string | null>(null)
   const passkeyCtl = useRef<AbortController | null>(null)
   const cancelPasskey = useCallback((reason?: string) => passkeyCtl.current?.abort(reason), [])
+
+  // A guest or member signs in only through a passkey or a login code: their
+  // key is internal and never shown (hadoku_site edge-router AGENTS.md,
+  // "Accounts"). Without a passkey, logging out leaves no way back in.
+  const noWayBack =
+    (userType === 'guest' || userType === 'member') && (passkeyCount ?? 0) === 0 && !passkeySaved
+
+  const runLogOut = useCallback(async () => {
+    setLogoutStage('busy')
+    setLogoutError(null)
+    if (!(await logOut())) {
+      setLogoutError('Not logged out')
+      setLogoutStage('idle')
+      return
+    }
+    leaveSignedOut()
+  }, [])
 
   const avatarBtn = useRef<HTMLButtonElement>(null)
   const [levelSaving, setLevelSaving] = useState(false)
@@ -429,10 +459,11 @@ export function SettingsSiteTabs({
             </section>
           )}
 
-          {/* Switch key. Signs in inline through the SITE's sign-in client
-                  (the /auth page's own code path), never a post of ours. A real
-                  <form> with a username + current-password pair, so password
-                  managers offer and save the key. */}
+          {/* Sign in, for someone signed out. Signs in inline through the
+                  SITE's sign-in client (the /auth page's own code path), never a
+                  post of ours. A real <form> with a username + current-password
+                  pair, so password managers offer and save the key. Someone
+                  signed in logs out (the last row) to sign in as someone else. */}
           {/* The sign-in group, ruled off from the identity rows above. */}
           {keyFormOpen ? (
             <section className="settings-popout__row settings-popout__row--stack settings-popout__row--divided">
@@ -539,14 +570,11 @@ export function SettingsSiteTabs({
                         : 'Save passkey'}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="settings-popout__btn"
-                  disabled={passkeyMode === 'save'}
-                  onClick={openKeyForm}
-                >
-                  Switch key
-                </button>
+                {!resolving && userType === 'public' && (
+                  <button type="button" className="settings-popout__btn" onClick={openKeyForm}>
+                    Sign in
+                  </button>
+                )}
               </span>
               {/* Its own line, so nothing moves under a double click. */}
               {passkeyMode === 'save' && (
@@ -645,9 +673,7 @@ export function SettingsSiteTabs({
                             setDeleteStage('confirm')
                             return
                           }
-                          localStorage.removeItem('hadoku_session_id')
-                          localStorage.removeItem('hadoku_user_type')
-                          window.location.assign('/')
+                          leaveSignedOut()
                         })
                         .catch(reportErr)
                     }}
@@ -665,6 +691,61 @@ export function SettingsSiteTabs({
               {deleteError && (
                 <span className="settings-popout__error" role="alert">
                   {deleteError}
+                </span>
+              )}
+            </section>
+          )}
+
+          {/* Log out: the last row, for anyone signed in. Leaves for the front
+              page, as a delete does: a signed-out visitor to an app page is
+              given a fresh guest account on arrival. */}
+          {!resolving && userType !== 'public' && (
+            <section className="settings-popout__row settings-popout__row--stack settings-popout__row--divided">
+              <span className="settings-popout__inline">
+                <span className="settings-popout__label settings-popout__label--grow">Session</span>
+                {logoutStage === 'confirm' ? (
+                  <button
+                    type="button"
+                    className="settings-popout__btn"
+                    onClick={() => setLogoutStage('idle')}
+                  >
+                    Stay
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="settings-popout__btn"
+                    disabled={logoutStage === 'busy'}
+                    onClick={() => {
+                      if (noWayBack) setLogoutStage('confirm')
+                      else runLogOut().catch(reportErr)
+                    }}
+                  >
+                    {logoutStage === 'busy' ? 'Logging out…' : 'Log out'}
+                  </button>
+                )}
+              </span>
+              {logoutStage === 'confirm' && (
+                <>
+                  <span className="settings-popout__hint">
+                    No passkey saved: this account cannot sign back in.
+                  </span>
+                  <span className="settings-popout__inline">
+                    <button
+                      type="button"
+                      className="settings-popout__btn settings-popout__btn--primary"
+                      onClick={() => {
+                        runLogOut().catch(reportErr)
+                      }}
+                    >
+                      Log out anyway
+                    </button>
+                  </span>
+                </>
+              )}
+              {logoutError && (
+                <span className="settings-popout__error" role="alert">
+                  {logoutError}
                 </span>
               )}
             </section>

@@ -136,7 +136,7 @@ test.describe('settings popout: asks someone with no passkey to save one', () =>
     await expect.poll(async () => (await style(save)).filter).toBe('brightness(1.15)')
     expect((await style(save)).bg).toBe(rest.bg)
 
-    const plain = panel.getByRole('button', { name: 'Switch key' })
+    const plain = panel.getByRole('button', { name: 'Log out' })
     await plain.hover()
     await expect.poll(async () => (await style(plain)).shadow).not.toBe('none')
   })
@@ -276,13 +276,13 @@ test.describe('settings popout: save a passkey', () => {
     await mockWhoami(page, { userType: 'friend', name: 'alice' })
   })
 
-  test('sits on the Access key row, next to Switch key', async ({ page }) => {
+  test('sits on the Access key row, with no sign-in for someone signed in', async ({ page }) => {
     await signInModule(page, HELD('addPasskey', '{ saved: true, passkeys: 1 }'))
     await load(page)
     const panel = await openSettings(page)
     const row = panel.locator('section', { hasText: 'Access key' })
     await expect(row.getByRole('button', { name: 'Save passkey' })).toBeVisible()
-    await expect(row.getByRole('button', { name: 'Switch key' })).toBeVisible()
+    await expect(row.getByRole('button', { name: 'Sign in' })).toHaveCount(0)
     await expect(panel.getByText('Passkey', { exact: true })).toHaveCount(0)
   })
 
@@ -321,12 +321,10 @@ test.describe('settings popout: save a passkey', () => {
     const panel = await openSettings(page)
     await panel.getByRole('button', { name: 'Save passkey' }).click()
     await promptOpen(page)
-    // No switching mid-prompt; Cancel is on its own line.
-    await expect(panel.getByRole('button', { name: 'Switch key' })).toBeDisabled()
+    // Cancel is on its own line.
     await panel.getByRole('button', { name: 'Cancel' }).click()
     await expect(panel.getByRole('alert')).toHaveText('Passkey not saved')
     await expect(panel.getByRole('button', { name: 'Save passkey' })).toBeEnabled()
-    await expect(panel.getByRole('button', { name: 'Switch key' })).toBeEnabled()
     await expect(panel.getByRole('button', { name: 'Cancel' })).toHaveCount(0)
     expect(await aborted(page)).toBe(1)
 
@@ -404,7 +402,8 @@ test.describe('settings popout: save a passkey', () => {
     await load(page)
     const panel = await openSettings(page)
     await expect(panel.getByRole('button', { name: 'Save passkey' })).toHaveCount(0)
-    await expect(panel.getByRole('button', { name: 'Switch key' })).toBeVisible()
+    await expect(panel.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(panel.getByRole('button', { name: 'Log out' })).toHaveCount(0)
   })
 })
 
@@ -415,7 +414,7 @@ test.describe('settings popout: sign in with a passkey', () => {
 
   async function openKeyForm(page: Page) {
     const panel = await openSettings(page)
-    await panel.getByRole('button', { name: 'Switch key' }).click()
+    await panel.getByRole('button', { name: 'Sign in' }).click()
     return panel.locator('form')
   }
 

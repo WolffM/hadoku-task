@@ -83,7 +83,7 @@ const sessionId = storedSessionId || props.sessionId || 'public-session'
 ┌─────────────────────────────────────────────────────────────────────┐
 │                        SIGN-IN FLOW                                  │
 └─────────────────────────────────────────────────────────────────────┘
-"Switch key" in Settings → link to hadoku.me/auth?switch=1&return=<page>
+"Sign in" in Settings (signed out) → link to hadoku.me/auth?switch=1&return=<page>
         │
         ▼
 /auth (the site's one sign-in funnel) mints the session
@@ -123,7 +123,8 @@ The task app does NOT:
 
 The task app DOES:
 
-- ✅ Send the user to the site's `/auth` page to sign in or switch keys (`switchKeyHref()`) — only that page creates a session
+- ✅ Send the user to the site's `/auth` page to sign in (`switchKeyHref()`) — only that page creates a session
+- ✅ Log out through the edge's `POST /session/logout` (`logOut()`), which ends the session and clears its cookie
 - ✅ Read the `sessionId` and `userType` the host resolved (props / host-owned localStorage)
 - ✅ Use these for storage namespacing (localStorage keys, API requests)
 - ✅ Validate operations based on `userType` (e.g., public can't sync to server)

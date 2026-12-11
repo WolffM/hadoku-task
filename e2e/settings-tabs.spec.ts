@@ -67,13 +67,13 @@ test.describe('settings tabs', () => {
     // Account holds who you are and how you sign in, in that order.
     await panel.getByRole('tab', { name: 'Account' }).click()
     await expect(tabpanel.locator('.settings-popout__tier')).toHaveText('Friend')
-    await expect(tabpanel.getByRole('button', { name: 'Switch key' })).toBeVisible()
+    await expect(tabpanel.getByRole('button', { name: 'Log out' })).toBeVisible()
 
     // Connections holds the linked accounts and nothing of Account's.
     await panel.getByRole('tab', { name: 'Connections' }).click()
     await expect(tabpanel.getByText(/^Discord/)).toBeVisible()
     await expect(tabpanel.locator('.settings-popout__tier')).toHaveCount(0)
-    await expect(tabpanel.getByRole('button', { name: 'Switch key' })).toHaveCount(0)
+    await expect(tabpanel.getByRole('button', { name: 'Log out' })).toHaveCount(0)
   })
 
   test('arrow keys, Home and End move between tabs and open them', async ({ page }) => {
@@ -91,7 +91,7 @@ test.describe('settings tabs', () => {
 
     await page.keyboard.press('Home')
     await expect(selected(page)).toHaveText('Account')
-    await expect(page.getByRole('button', { name: 'Switch key' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
     await page.keyboard.press('ArrowRight')
     await expect(selected(page)).toHaveText('Connections')
 

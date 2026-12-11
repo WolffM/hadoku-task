@@ -478,7 +478,7 @@ export function HeaderSettings({
   // Just signed up (OFFER_PASSKEY_KEY): ask beside the gear, once.
   const [offerPending, setOfferPending] = useState(passkeyOfferPending)
 
-  // The Switch key form stays open across a close of the popout.
+  // The sign-in form stays open across a close of the popout.
   const [keyFormOpen, setKeyFormOpen] = useState(false)
 
   // Avatar: the dialog loads only when opened, never at mount (AvatarPicker).

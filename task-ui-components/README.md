@@ -44,8 +44,8 @@ Enforces the shared header contract so child apps stop drifting. See
 ### ConnectedSettings (Overview)
 
 The unified per-user settings gear + popout (access tier, display name, global
-content-visibility level, and a "Switch key" link to the site's `/auth` page —
-only that page creates sessions). "Connected": it self-wires to the
+content-visibility level, "Sign in" through the site's `/auth` sign-in client when
+signed out — only the site creates sessions — and "Log out" when signed in). "Connected": it self-wires to the
 hadoku.me edge-router via same-origin fetches, so it needs zero props. Injected
 automatically by `AppHeader`; can also be used standalone.
 
@@ -741,12 +741,12 @@ function MyComponent() {
 
 **ContextMenuItem:**
 
-| Prop         | Type            | Required  | Description    |
+| Prop | Type | Required | Description |
 | ------------ | --------------- | --------- | -------------- | ------------- |
-| \`label\`    | \`string\`      | ✅        | Item label     |
-| \`onClick\`  | \`() => void \\ | Promise\` | ✅             | Click handler |
-| \`isDanger\` | \`boolean\`     | ❌        | Danger styling |
-| \`disabled\` | \`boolean\`     | ❌        | Disable item   |
+| \`label\` | \`string\` | ✅ | Item label |
+| \`onClick\` | \`() => void \\ | Promise\` | ✅ | Click handler |
+| \`isDanger\` | \`boolean\` | ❌ | Danger styling |
+| \`disabled\` | \`boolean\` | ❌ | Disable item |
 
 ---
 
@@ -779,12 +779,12 @@ function MyComponent() {
 
 **Props:**
 
-| Prop              | Type           | Required     | Description             |
+| Prop | Type | Required | Description |
 | ----------------- | -------------- | ------------ | ----------------------- | --- | -------------------------------- |
-| \`isDarkTheme\`   | \`boolean\`    | ❌           | Dark theme mode         |
-| \`className\`     | \`string\`     | ❌           | Custom CSS class        |
-| \`layout\`        | \`'default' \\ | 'minimal' \\ | 'custom'\`              | ❌  | Layout type (default: 'default') |
-| \`customContent\` | \`ReactNode\`  | ❌           | Custom skeleton content |
+| \`isDarkTheme\` | \`boolean\` | ❌ | Dark theme mode |
+| \`className\` | \`string\` | ❌ | Custom CSS class |
+| \`layout\` | \`'default' \\ | 'minimal' \\ | 'custom'\` | ❌ | Layout type (default: 'default') |
+| \`customContent\` | \`ReactNode\` | ❌ | Custom skeleton content |
 
 ---
 

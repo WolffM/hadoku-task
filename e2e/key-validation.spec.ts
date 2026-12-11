@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test'
  * The settings popout (shared ConnectedSettings, the gear in the AppHeader)
  * never creates a session itself. Only the site's sign-in code may — it carries
  * the edge-signed funnel token and the device fingerprint that /session/create
- * requires. "Switch key" therefore signs in inline through the
+ * requires. Its "Sign in" therefore signs in inline through the
  * site's own sign-in client (/auth/sign-in.js, the /auth page's code path),
  * and falls back to /auth?switch=1&return=<this page> only when that client
  * can't be loaded. The host owns the session: the app reads what it stored,
@@ -59,7 +59,7 @@ test.describe('Key Validation Flow', () => {
     expect(stored.userType).toBeNull()
   })
 
-  test('Switch key falls back to /auth when the sign-in client is not served', async ({ page }) => {
+  test('Sign in falls back to /auth when the sign-in client is not served', async ({ page }) => {
     // The vite dev server is not hadoku.me: /auth/sign-in.js 404s, so the only
     // way to sign in is the page-level flow. Answer /auth with a stub page so the
     // navigation lands somewhere observable.
@@ -77,7 +77,7 @@ test.describe('Key Validation Flow', () => {
     await page.evaluate(url => window.history.replaceState(null, '', url), here)
 
     await openSettings(page)
-    await page.getByRole('button', { name: 'Switch key' }).click()
+    await page.getByRole('button', { name: 'Sign in' }).click()
 
     await page.waitForURL(/\/auth\?/)
     const url = new URL(page.url())
@@ -86,7 +86,7 @@ test.describe('Key Validation Flow', () => {
     expect(url.searchParams.get('return')).toBe(here)
   })
 
-  test('Switch key signs in inline: busy state, inline refusal, reload on success', async ({
+  test('Sign in signs in inline: busy state, inline refusal, reload on success', async ({
     page
   }) => {
     await mockWhoami(page, { userType: 'public', name: null })
@@ -119,7 +119,7 @@ test.describe('Key Validation Flow', () => {
     await page.goto('/')
     await page.waitForSelector(APP_HEADER, { timeout: 10000 })
     await openSettings(page)
-    await page.getByRole('button', { name: 'Switch key' }).click()
+    await page.getByRole('button', { name: 'Sign in' }).click()
 
     // A real form a password manager recognises.
     const form = page.locator('.settings-popout__panel form')

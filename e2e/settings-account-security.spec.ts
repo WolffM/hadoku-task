@@ -153,7 +153,7 @@ async function openAccount(page: Page, userType = 'friend') {
   const panel = page.locator('.settings-popout__panel')
   await expect(panel).toBeVisible()
   await panel.getByRole('tab', { name: 'Account' }).click()
-  await expect(panel.getByRole('button', { name: 'Switch key' })).toBeVisible({ timeout: 5000 })
+  await expect(panel.getByRole('button', { name: 'Log out' })).toBeVisible({ timeout: 5000 })
   return panel
 }
 
