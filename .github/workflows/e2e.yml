@@ -78,6 +78,10 @@ jobs:
           app: task
           nightly-run-id: ${{ inputs.nightly_run_id }}
           key: ${{ secrets.KEY_SERVICE_TASK }}
+          # The evidence to task's namespace of the fleet data store, not an Actions artifact.
+          # optional-secret: HADOKU_DATA_URL report-e2e keeps an artifact without it
+          evidence-namespace: task
+          data-url: ${{ secrets.HADOKU_DATA_URL }}
 
       - name: Report the outcome so a silent failure can't hide
         if: always()
