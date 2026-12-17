@@ -206,14 +206,22 @@ jobs:
       # stylelint over src/**/*.css plus the themes package's own validator.
       # lint:css ends in themes' `validate`, which runs its node:test suite
       # (themes/test/); that writes themes/reports/node-test.xml.
+      # It continues on error: the burn-in gate below is the job's verdict on it.
       - name: Stylelint
         id: stylelint
         if: steps.scope.outputs.run == 'true'
+        continue-on-error: true
         run: pnpm run lint:css
 
       # Every test, red runs too, into the fleet test store (hadoku_site
-      # docs/planning/unified-test-reporting-2026-11-23.md). Advisory: it
-      # never fails the job.
+      # docs/planning/unified-test-reporting-2026-11-23.md). The gate
+      # (hadoku_site#720, docs/planning/test-burn-in-2026-12-03.md there) is
+      # the job's verdict on the step above: a red one fails the job unless the
+      # store cleared the run on main — every failure a test still in burn-in
+      # (new, or flaky on main), the report read, no test missing since the
+      # previous main run. So stylelint or a theme check failing (they run
+      # before the tests, and leave no report) is always red, and so is no
+      # answer from the store. A green step passes without asking.
       - name: Report the tests
         if: always() && steps.stylelint.outcome != 'skipped'
         uses: WolffM/hadoku-actions/report-tests@v1
@@ -222,6 +230,8 @@ jobs:
           kind: unit
           reports: node-test themes/reports/node-test.xml
           key: ${{ secrets.KEY_SERVICE_TASK }}
+          gate: 'true'
+          outcomes: ${{ steps.stylelint.outcome }} themes/reports/node-test.xml
 
   worker-tests:
     name: worker-tests
@@ -284,11 +294,15 @@ jobs:
       # exit code.
       # Each harness's `  ✓`/`  ✗` check lines land in
       # reports/worker-verify.xml (JUnit, scripts/run-worker-verify.mjs).
+      # It continues on error: the burn-in gate below is the job's verdict on it.
       - name: Worker verify harnesses
         id: harnesses
         if: steps.scope.outputs.run == 'true'
+        continue-on-error: true
         run: pnpm run test:worker
 
+      # The gate, as in the lint job: a red harness run fails the job unless
+      # the store cleared it on main (every failure a check still in burn-in).
       - name: Report the tests
         if: always() && steps.harnesses.outcome != 'skipped'
         uses: WolffM/hadoku-actions/report-tests@v1
@@ -297,3 +311,5 @@ jobs:
           kind: unit
           reports: junit reports/worker-verify.xml
           key: ${{ secrets.KEY_SERVICE_TASK }}
+          gate: 'true'
+          outcomes: ${{ steps.harnesses.outcome }} reports/worker-verify.xml
