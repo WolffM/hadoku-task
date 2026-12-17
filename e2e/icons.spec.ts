@@ -261,7 +261,7 @@ test.describe('accent tiles across every theme', () => {
       ).join('')
     )
 
-    const failing = await page.evaluate(`(() => {
+    const failing = await page.evaluate<string[]>(`(() => {
       ${CONTRAST_HELPERS}
       const out = []
       for (const el of Array.from(document.querySelectorAll('[data-bare]'))) {

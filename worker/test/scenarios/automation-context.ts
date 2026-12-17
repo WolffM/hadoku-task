@@ -34,6 +34,8 @@ export interface Body {
     lanes?: Lane[] | null
     tags?: string[]
     handle?: string
+    repo?: string | null
+    schemaVersion?: number
     // reconcile report rows reuse this field with a different shape
     boardId?: string
     ownerId?: string

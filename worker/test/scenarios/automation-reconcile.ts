@@ -94,7 +94,7 @@ export async function runReconcile(ctx: Ctx) {
   check(
     'a repo that does NOT validate against GitHub is skipped, not granted',
     planFor(r.json, 'old-typo').every(g => g.outcome === 'skipped') &&
-      planFor(r.json, 'old-typo')[0]?.reason?.includes('did not validate'),
+      planFor(r.json, 'old-typo')[0]?.reason?.includes('did not validate') === true,
     JSON.stringify(planFor(r.json, 'old-typo'))
   )
   check('the dry run wrote NOTHING', (await sharesOn('old-repo')).length === 0)
@@ -259,7 +259,7 @@ export async function runReconcile(ctx: Ctx) {
   check(
     "the sweep plans the other owner's board and names whose it is",
     theirPlan?.ownerId === OTHER.id &&
-      theirPlan?.grants?.some(g => g.name === 'aggregator-service-key'),
+      theirPlan?.grants?.some(g => g.name === 'aggregator-service-key') === true,
     JSON.stringify(theirPlan)
   )
   check('that dry run still wrote nothing', (await theirShares()).length === 0)
@@ -298,7 +298,7 @@ export async function runReconcile(ctx: Ctx) {
     '…and the report says so rather than looking like a plain no-op',
     r.json?.boards
       ?.find(b => b.boardId === 'their-board')
-      ?.grants?.some(g => g.reason?.includes("another owner's board")),
+      ?.grants?.some(g => g.reason?.includes("another owner's board")) === true,
     JSON.stringify(r.json?.boards?.find(b => b.boardId === 'their-board'))
   )
   // But the owner themselves still can.

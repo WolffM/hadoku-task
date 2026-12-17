@@ -15,6 +15,8 @@ Package build order: task-ui-components -> themes -> task.
 
 Pre-commit hook runs typecheck, lint-staged, and the CSS/theme gate.
 
+`pnpm run typecheck` is five programs, and every tracked `.ts`/`.tsx` belongs to one: the two workspace packages, `tsconfig.json` (`src`), `worker/tsconfig.json` (`worker/src`), `worker/tsconfig.test.json` (`worker/test`, with Node types) and `tsconfig.tooling.json` (`e2e/`, `dev/gallery`, the vite/playwright/tsup configs). A new top-level directory of TypeScript needs adding to one of them — esbuild, vite and Playwright all strip types without checking, so code outside every `include` is checked by nothing (#146: `worker/test` had 77 errors).
+
 ## Versions — CI's, never a commit's
 
 **Never edit a version number.** `publish.yml` sets each changed package's version at publish time with `WolffM/hadoku-actions/next-version@v1`: one patch above the newest on the registry, written into the runner's workspace only and never committed back. The committed `version` fields are therefore stale by design. A committed version ABOVE the registry's newest is published as it stands — that is the one way to make a deliberate minor or major bump. The version is set BEFORE the builds, because `src/utils/version.ts` embeds package.json's version in the bundle.

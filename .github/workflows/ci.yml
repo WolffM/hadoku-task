@@ -103,7 +103,7 @@ jobs:
             "${{ github.event.pull_request.base.sha }}" \
             "${{ github.event.pull_request.head.sha }}")"
           echo "changed files:"; echo "$changed" | sed 's/^/  /'
-          if echo "$changed" | grep -qE '^(src/|worker/|themes/|task-ui-components/|scripts/|e2e/|.*tsconfig.*\.json|package\.json|pnpm-lock\.yaml|vite\.config\.ts|tsup\.worker\.config\.ts|\.github/workflows/ci\.yml)'; then
+          if echo "$changed" | grep -qE '^(src/|worker/|themes/|task-ui-components/|scripts/|e2e/|.*tsconfig.*\.json|package\.json|pnpm-lock\.yaml|dev/|vite\.(editor\.)?config\.ts|playwright\.config\.ts|tsup\.worker\.config\.ts|\.github/workflows/ci\.yml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -131,9 +131,10 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
-      # `typecheck` covers the workspace packages, the app (tsc --noEmit) and
-      # the worker. The workspace packages must be BUILT first — the app's tsc
-      # resolves @wolffm/task-ui-components and @wolffm/themes through their
+      # `typecheck` covers the workspace packages, the app (tsc --noEmit), the
+      # worker, its harnesses (worker/tsconfig.test.json) and the specs and
+      # config files (tsconfig.tooling.json). The workspace packages must be
+      # BUILT first — the app's tsc resolves @wolffm/task-ui-components and @wolffm/themes through their
       # published `types` entry points, which only exist after a build.
       - name: Build workspace packages
         if: steps.scope.outputs.run == 'true'

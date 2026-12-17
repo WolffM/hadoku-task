@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node", "vite/client"],
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/tooling.tsbuildinfo"
+  },
+  "include": [
+    "e2e/**/*.ts",
+    "dev/gallery/**/*",
+    "playwright.config.ts",
+    "vite.config.ts",
+    "vite.editor.config.ts",
+    "task-ui-components/vite.config.ts",
+    "tsup.worker.config.ts"
+  ]
+}

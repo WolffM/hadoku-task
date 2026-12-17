@@ -280,7 +280,7 @@ async function main() {
   let ownerCal = await calendarOf(OWNER, 'ops')
   check(
     "the grantee's timed task is on the OWNER's calendar",
-    ownerCal.tasks?.some(t => t.id === 'appt2'),
+    ownerCal.tasks?.some(t => t.id === 'appt2') === true,
     JSON.stringify(ownerCal.tasks?.map(t => t.id))
   )
   check(

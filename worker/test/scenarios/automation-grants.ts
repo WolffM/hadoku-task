@@ -318,7 +318,7 @@ export async function runShareGrants(ctx: Ctx) {
   r = await req(OWNER, 'GET', '/task/api/boards/linked/shares')
   check(
     '…and the share it granted earlier is left intact, not silently revoked',
-    r.json?.shares?.some(s => s.granteeUserId === 'aggregator-uid'),
+    r.json?.shares?.some(s => s.granteeUserId === 'aggregator-uid') === true,
     JSON.stringify(r.json?.shares)
   )
 

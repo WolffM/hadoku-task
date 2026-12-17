@@ -296,7 +296,7 @@ export async function runCoreFlow(ctx: Ctx) {
   const destructiveStrands = r.json?.preview?.toInbox
   check(
     'the destructive preview shows tasks would be stranded',
-    destructiveStrands > 0,
+    (destructiveStrands ?? 0) > 0,
     `toInbox=${destructiveStrands}`
   )
   r = await req(CONTRIB, 'POST', `/task/api/boards/${flowHandle}/activate-automation`, {

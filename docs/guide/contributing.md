@@ -83,7 +83,7 @@ packages and the install path.
 ## Tests and gates
 
 ```sh
-pnpm run typecheck
+pnpm run typecheck     # src, worker, worker/test, e2e and the config files
 pnpm run lint          # eslint, plus lint:icons
 pnpm run lint:css      # stylelint + the theme contract
 pnpm run test:worker   # worker handlers against a real SQLite D1

@@ -28,6 +28,12 @@ const app = createTaskHandler()
 /** What the stubbed api.github.com answers next, and what it was asked. */
 let githubReply: { status: number; body?: unknown } = { status: 200 }
 let lastRequest: { url: string; headers: Record<string, string> } | null = null
+/**
+ * What GitHub was last asked. Read through a call: the fetch stub assigns
+ * `lastRequest` from a closure, which control-flow narrowing cannot see, so
+ * after a `lastRequest = null` in the test body a direct read is typed `never`.
+ */
+const asked = (): typeof lastRequest => lastRequest
 
 const realFetch = globalThis.fetch
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -104,8 +110,8 @@ async function main() {
   check('so is the default branch', r.json.defaultBranch === 'main', JSON.stringify(r.json))
   check(
     'the bound token is sent as a Bearer credential',
-    lastRequest?.headers.Authorization === 'Bearer tok-123',
-    JSON.stringify(lastRequest?.headers)
+    asked()?.headers.Authorization === 'Bearer tok-123',
+    JSON.stringify(asked()?.headers)
   )
 
   // -------------------------------------------------------------------
@@ -132,8 +138,8 @@ async function main() {
   )
   check(
     'and no Authorization header goes out',
-    lastRequest?.headers.Authorization === undefined,
-    JSON.stringify(lastRequest?.headers)
+    asked()?.headers.Authorization === undefined,
+    JSON.stringify(asked()?.headers)
   )
 
   // -------------------------------------------------------------------
