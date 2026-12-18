@@ -7,32 +7,6 @@
 import { z } from '@hono/zod-openapi'
 import { SimpleErrorResponseSchema, TaskApiHealthResponseSchema } from '@wolffm/worker-utils'
 
-/**
- * The error body this API actually returns, which is not what
- * `ErrorResponseSchema` (worker-utils' SimpleErrorResponse) describes.
- *
- * Two shapes reach the wire and neither matched the declared `{error, message?}`:
- *
- *   - handlers return `{ error, code? }`, where `code` is the machine-readable
- *     discriminator agents branch on — BOARD_NOT_FOUND, LANE_NOT_EDITABLE,
- *     DIGEST_MISMATCH. It was entirely undocumented despite being the field a
- *     generated client most needs.
- *   - worker-utils' `badRequest()` returns `{ error, details?, timestamp }`.
- *
- * This is the union of both, so it describes every error response honestly.
- * `message` is kept optional for anything still emitting the older shape.
- */
-export const ApiErrorSchema = z
-  .object({
-    error: z.string().openapi({ example: 'Board not found' }),
-    /** Machine-readable discriminator. Absent on generic failures. */
-    code: z.string().optional().openapi({ example: 'BOARD_NOT_FOUND' }),
-    message: z.string().optional(),
-    details: z.unknown().optional(),
-    timestamp: z.string().optional().openapi({ example: '2026-01-15T10:30:00.000Z' })
-  })
-  .openapi('ApiError')
-
 export const ErrorResponseSchema = SimpleErrorResponseSchema
 export const HealthResponseSchema = TaskApiHealthResponseSchema
 

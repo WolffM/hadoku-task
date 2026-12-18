@@ -64,9 +64,9 @@ import {
 import type { AppContext, Env } from '../types'
 
 /** Pictures are photos or short GIFs of a movement; the CDN's own cap is 10 MB. */
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 /** Per person per rolling day. task uploads under its own key, so this is the only brake. */
-export const DAILY_UPLOAD_CAP = 30
+const DAILY_UPLOAD_CAP = 30
 const DAY_MS = 24 * 60 * 60 * 1000
 const CDN_UPLOAD_URL = `${EDGE_BASE}/cdn/api/upload`
 const CDN_TIMEOUT_MS = 20_000

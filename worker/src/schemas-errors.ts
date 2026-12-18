@@ -23,7 +23,7 @@ import { z } from '@hono/zod-openapi'
  * `worker/test/openapi-verify.ts`, which greps the source for every emitted code
  * and fails if one isn't declared.
  */
-export const DOMAIN_ERROR_CODES = [
+const DOMAIN_ERROR_CODES = [
   // Access / transport
   // (No BAD_REQUEST: every route now validates its body with zod, so a malformed
   // one is a 400 ZodError from the shared hook, not a coded DomainError. The last
@@ -74,7 +74,7 @@ export type DomainErrorCode = (typeof DOMAIN_ERROR_CODES)[number]
 
 /** Registered on its own so a generated client gets ONE reusable enum type
  * rather than a fresh inline union per response. */
-export const DomainErrorCodeSchema = z.enum(DOMAIN_ERROR_CODES).openapi('DomainErrorCode', {
+const DomainErrorCodeSchema = z.enum(DOMAIN_ERROR_CODES).openapi('DomainErrorCode', {
   description: 'Machine-readable error code. Branch on this, not on the HTTP status.'
 })
 

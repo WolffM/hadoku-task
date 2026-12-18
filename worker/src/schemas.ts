@@ -67,7 +67,7 @@ export const TaskSchema = z
   })
   .openapi('Task')
 
-export const StatsCountersSchema = z
+const StatsCountersSchema = z
   .object({
     created: z.number().openapi({ example: 42 }),
     completed: z.number().openapi({ example: 35 }),
@@ -76,7 +76,7 @@ export const StatsCountersSchema = z
   })
   .openapi('StatsCounters')
 
-export const TimelineEventSchema = z
+const TimelineEventSchema = z
   .object({
     t: z.string().openapi({ example: '2024-01-15T10:30:00.000Z' }),
     /**
@@ -93,7 +93,7 @@ export const TimelineEventSchema = z
   })
   .openapi('TimelineEvent')
 
-export const StatsSchema = z
+const StatsSchema = z
   .object({
     version: z.literal(2).openapi({ example: 2 }),
     updatedAt: z.string().openapi({ example: '2024-01-15T10:30:00.000Z' }),
@@ -109,7 +109,7 @@ export const StatsSchema = z
  * as `board` on a task write, so a caller reading a board list never has to work
  * out which reference addresses the calendar it just found.
  */
-export const BoardCalendarSchema = z
+const BoardCalendarSchema = z
   .object({
     ref: z.string().openapi({
       example: 'main',
@@ -125,27 +125,6 @@ export const BoardCalendarSchema = z
       .openapi({ example: 3, description: "Visible tasks currently on this board's calendar." })
   })
   .openapi('BoardCalendar')
-
-export const BoardSchema = z
-  .object({
-    id: z.string().openapi({ example: 'main' }),
-    name: z.string().openapi({ example: 'Main Board' }),
-    tasks: z.array(TaskSchema),
-    tags: z.array(z.string()).openapi({ example: ['work', 'personal', 'urgent'] }),
-    stats: StatsSchema.optional(),
-    calendar: BoardCalendarSchema.optional(),
-    trackerCount: z.number().int().optional().openapi({
-      example: 2,
-      description:
-        'How many trackers (widgets) the board holds — see /boards/{ref}/trackers. On GET /boards.'
-    }),
-    sequenceCount: z.number().int().optional().openapi({
-      example: 1,
-      description:
-        'How many sequence widgets the board holds — see /boards/{ref}/sequences. On GET /boards.'
-    })
-  })
-  .openapi('Board')
 
 // GET /boards/{ref}/calendar
 export const GetBoardCalendarResponseSchema = z

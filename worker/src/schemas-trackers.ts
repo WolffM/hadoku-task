@@ -4,15 +4,15 @@
  */
 import { z } from '@hono/zod-openapi'
 
-export const TRACKER_KINDS = ['counter', 'value'] as const
-export const TRACKER_ENTRY_SOURCES = ['web', 'api', 'button'] as const
+const TRACKER_KINDS = ['counter', 'value'] as const
+const TRACKER_ENTRY_SOURCES = ['web', 'api', 'button'] as const
 
 /** Upper bound on a tracker or entry number. Keeps REAL math well inside exact-integer range. */
-export const MAX_TRACKER_MAGNITUDE = 1e9
+const MAX_TRACKER_MAGNITUDE = 1e9
 
 const magnitude = z.number().finite().min(-MAX_TRACKER_MAGNITUDE).max(MAX_TRACKER_MAGNITUDE)
 
-export const TrackerSchema = z
+const TrackerSchema = z
   .object({
     id: z.string().openapi({ example: '01JC0Z8Q5W3V6H1Y2K4M7N9P0R' }),
     name: z.string().openapi({ example: 'Pushups' }),
@@ -28,7 +28,7 @@ export const TrackerSchema = z
   })
   .openapi('Tracker')
 
-export const TrackerEntrySchema = z
+const TrackerEntrySchema = z
   .object({
     id: z.string(),
     trackerId: z.string(),

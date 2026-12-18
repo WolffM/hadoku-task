@@ -134,7 +134,7 @@ export function boardRefFrom(
 }
 
 /** Body keys that carry the board reference, stripped before a task is built from it. */
-export const BOARD_REF_KEYS = ['board', 'boardId'] as const
+const BOARD_REF_KEYS = ['board', 'boardId'] as const
 
 /**
  * Drop the board-reference keys from a request body, leaving the task fields.

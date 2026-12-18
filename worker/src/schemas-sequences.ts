@@ -5,14 +5,14 @@
  */
 import { z } from '@hono/zod-openapi'
 
-export const NODE_MODES = ['timed', 'manual'] as const
-export const RUN_STATUSES = ['active', 'completed', 'stopped'] as const
-export const NODE_OUTCOMES = ['completed', 'skipped', 'rewound', 'stopped'] as const
+const NODE_MODES = ['timed', 'manual'] as const
+const RUN_STATUSES = ['active', 'completed', 'stopped'] as const
+const NODE_OUTCOMES = ['completed', 'skipped', 'rewound', 'stopped'] as const
 
 /** A node's timer bounds: 1 second to 2 hours. */
-export const MAX_NODE_SECONDS = 7200
+const MAX_NODE_SECONDS = 7200
 /** Longest sequence the builder takes. */
-export const MAX_SEQUENCE_NODES = 100
+const MAX_SEQUENCE_NODES = 100
 /** A node play can't claim more than a day on the clock. */
 const MAX_ACTIVE_MS = 24 * 60 * 60 * 1000
 
@@ -24,7 +24,7 @@ const description = z.string().trim().max(2000)
 
 // ------------------------------------------------------------------ exercises
 
-export const ExerciseSchema = z
+const ExerciseSchema = z
   .object({
     id: z.string().openapi({ example: '01JD3K6Q2C4V8H1Y2K4M7N9P0R' }),
     version: z.number().int().openapi({ description: 'This version. Versions start at 1.' }),
@@ -84,7 +84,7 @@ export const ImageUploadResponseSchema = z
 
 // ------------------------------------------------------------------ sequences
 
-export const SequenceNodeInputSchema = z
+const SequenceNodeInputSchema = z
   .object({
     exerciseId: z.string().min(1),
     exerciseVersion: z.number().int().min(1).optional().openapi({
@@ -103,7 +103,7 @@ export const SequenceNodeInputSchema = z
   })
   .openapi('SequenceNodeInput')
 
-export const SequenceNodeSchema = z
+const SequenceNodeSchema = z
   .object({
     position: z.number().int(),
     mode: z.enum(NODE_MODES),
@@ -131,9 +131,9 @@ const sequenceFields = {
   updatedAt: z.string()
 }
 
-export const SequenceSummarySchema = z.object(sequenceFields).openapi('SequenceSummary')
+const SequenceSummarySchema = z.object(sequenceFields).openapi('SequenceSummary')
 
-export const SequenceSchema = z
+const SequenceSchema = z
   .object({ ...sequenceFields, nodes: z.array(SequenceNodeSchema) })
   .openapi('Sequence')
 
@@ -159,7 +159,7 @@ export const DeletedResponseSchema = z
 
 // ------------------------------------------------------------------ runs
 
-export const RunNodeSchema = z
+const RunNodeSchema = z
   .object({
     seq: z.number().int(),
     position: z.number().int(),
@@ -172,7 +172,7 @@ export const RunNodeSchema = z
   })
   .openapi('SequenceRunNode')
 
-export const RunSchema = z
+const RunSchema = z
   .object({
     id: z.string(),
     runnerId: z.string(),
@@ -234,7 +234,7 @@ export const ListRunsResponseSchema = z
 
 // ------------------------------------------------------------------ board widgets
 
-export const SequenceWidgetSchema = z
+const SequenceWidgetSchema = z
   .object({
     id: z.string(),
     position: z.number().int(),

@@ -24,6 +24,5 @@ export const DEFAULT_BOARD_NAME = 'main'
 // ============================================================================
 
 export const KV_PREFIXES = {
-  BOARDS: 'boards',
-  TASKS: 'tasks'
+  BOARDS: 'boards'
 } as const

@@ -19,14 +19,6 @@ export function boardsKey(sessionId?: string): string {
   return `${KV_PREFIXES.BOARDS}:${sessionId ?? DEFAULT_SESSION_ID}`
 }
 
-/**
- * Generate KV key for tasks storage
- * Format: tasks:{sessionId}:{boardId}
- */
-export function tasksKey(sessionId: string | undefined, boardId: string): string {
-  return `${KV_PREFIXES.TASKS}:${sessionId ?? DEFAULT_SESSION_ID}:${boardId}`
-}
-
 // ============================================================================
 // Throttle & Rate Limiting Keys
 // ============================================================================

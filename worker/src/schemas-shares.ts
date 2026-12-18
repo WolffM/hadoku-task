@@ -55,7 +55,7 @@ export const UserSearchResponseSchema = z
   })
   .openapi('UserSearchResponse')
 
-export const ShareRowSchema = z
+const ShareRowSchema = z
   .object({
     granteeUserId: z.string(),
     name: z

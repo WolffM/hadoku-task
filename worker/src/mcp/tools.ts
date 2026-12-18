@@ -39,7 +39,7 @@ import {
 } from '../routes/board-claims'
 
 /** A board reference resolved to its owner's data scope + the caller's access (§7). */
-export interface ResolvedBoard {
+interface ResolvedBoard {
   storage: TaskStorage
   auth: AuthContext
   /** The owner's slug for the board (differs from a shared handle the caller passed). */
@@ -54,7 +54,7 @@ export interface ResolvedBoard {
 }
 
 /** The D1 database, structurally typed (matches board-claims' D1Like). */
-export type ToolDb = Parameters<typeof claimTask>[0]
+type ToolDb = Parameters<typeof claimTask>[0]
 
 export interface ToolCtx {
   /** Caller-scoped storage, for non-board-scoped tools (list_boards). */

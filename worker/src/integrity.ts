@@ -17,7 +17,7 @@
  */
 import { DEFAULT_SESSION_ID } from './constants'
 
-export interface OrphanRow {
+interface OrphanRow {
   userId: string
   boardId: string
   taskId: string

@@ -76,8 +76,7 @@ class BoundStatement {
 
   first<T = Record<string, unknown>>(col?: string): T | null {
     const row = this.prepared().get(...(this.params as never[])) as
-      | Record<string, unknown>
-      | undefined
+      Record<string, unknown> | undefined
     if (row === undefined) return null
     if (col !== undefined) return (row[col] ?? null) as T
     return row as T
@@ -116,7 +115,7 @@ export interface FakeD1 {
 }
 
 /** D1's `SQLITE_MAX_EXPR_DEPTH` ("Expression tree is too large (maximum depth 100)"). */
-export const D1_EXPR_DEPTH = 100
+const D1_EXPR_DEPTH = 100
 
 /**
  * Build an in-memory D1 shim. If `migrationSqlPath` is given, its SQL is applied

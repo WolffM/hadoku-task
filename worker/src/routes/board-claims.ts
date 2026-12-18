@@ -113,12 +113,6 @@ function statusJson(status: TaskStatus | null | undefined): string | null | unde
   return normalized === null ? null : JSON.stringify(normalized)
 }
 
-export interface ClaimHolder {
-  agentId: string
-  token: string
-  expiresAt: string
-}
-
 /** The live claim on a task, or null. */
 async function liveClaim(
   db: D1Like,

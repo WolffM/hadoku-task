@@ -11,7 +11,7 @@ import { TASK_STATUS_KINDS, MAX_STATUS_LABEL_LENGTH } from '@wolffm/task/api'
 
 /** One lane in an automation board's fixed vocabulary (§5.1). Extra provider keys
  * are preserved verbatim, hence `passthrough`. */
-export const LaneSchema = z
+const LaneSchema = z
   .object({
     tag: z.string().openapi({ example: 'needs-plan' }),
     label: z.string().openapi({ example: 'Needs Plan' }),
@@ -23,7 +23,7 @@ export const LaneSchema = z
 
 /** A lane contract a provider publishes, fetched live rather than pasted (§5.4).
  * Shaped so the UI can hand it straight to activate-automation. */
-export const AutomationPresetSchema = z
+const AutomationPresetSchema = z
   .object({
     providerId: z.string().openapi({ example: 'tenhands' }),
     providerLabel: z.string().openapi({ example: 'TenHands' }),
@@ -40,7 +40,7 @@ export const AutomationPresetSchema = z
  * handshake; this just says there is something worth offering. Absent when the
  * board is current, isn't an automation board, matches no configured provider,
  * or is being read by someone who couldn't activate it anyway. */
-export const PresetUpdateSchema = z
+const PresetUpdateSchema = z
   .object({
     providerId: z.string().openapi({ example: 'tenhands' }),
     providerLabel: z.string().openapi({ example: 'TenHands' }),
@@ -61,7 +61,7 @@ export const PresetUpdateSchema = z
 
 /** Per-provider fetch outcome, so the picker can distinguish "no presets exist"
  * from "the provider is down and these are the lanes we last saw". */
-export const PresetSourceResultSchema = z
+const PresetSourceResultSchema = z
   .object({
     id: z.string().openapi({ example: 'tenhands' }),
     label: z.string().openapi({ example: 'TenHands' }),
@@ -91,7 +91,7 @@ export const ListPresetsResponseSchema = z
 /** One open issue or PR on a board's repo that the pipeline could take on (§5.6).
  * Sourced from TenHands, which has already dropped the pipeline's own
  * `taskauto/*` PRs and bot authors — this is the list AFTER that filtering. */
-export const ActionableItemSchema = z
+const ActionableItemSchema = z
   .object({
     kind: z.enum(['issue', 'pr']).openapi({ example: 'issue' }),
     number: z.number().openapi({ example: 42 }),
@@ -143,7 +143,7 @@ export const SetRepoInputSchema = z
  * shape per route. `granted: false` always names a `reason` — a grant that didn't
  * happen is reported, never silently skipped.
  */
-export const AutoShareResultSchema = z
+const AutoShareResultSchema = z
   .object({
     granted: z.boolean(),
     name: z.string().openapi({
@@ -232,7 +232,7 @@ export const SetRepoResponseSchema = z
 /** Lane shape for the activation REQUEST body: deliberately permissive so the
  * server's structural validator (validateLaneSet) stays the single authority —
  * it returns a specific 422 LANE_SET_INVALID rather than a generic zod 400. */
-export const LaneInputSchema = z
+const LaneInputSchema = z
   .object({
     tag: z.string(),
     label: z.string(),
@@ -262,7 +262,7 @@ export const ActivateInputSchema = z
   })
   .openapi('ActivateAutomationInput')
 
-export const ActivationMappingRowSchema = z
+const ActivationMappingRowSchema = z
   .object({
     tag: z.string(),
     count: z.number(),
@@ -270,7 +270,7 @@ export const ActivationMappingRowSchema = z
   })
   .openapi('ActivationMappingRow')
 
-export const ActivationPreviewSchema = z
+const ActivationPreviewSchema = z
   .object({
     digest: z.string(),
     lanes: z.array(LaneSchema),
@@ -366,7 +366,7 @@ export const HeartbeatResponseSchema = z
  * `{ kind, label, href? }` — what an agent is doing on a task right now (§3.1).
  * `kind` is a closed set the UI styles; `label` is free text nobody parses.
  */
-export const TaskStatusSchema = z
+const TaskStatusSchema = z
   .object({
     kind: z.enum(TASK_STATUS_KINDS).openapi({ example: 'working' }),
     label: z.string().max(MAX_STATUS_LABEL_LENGTH).openapi({ example: 'implementing · 3 files' }),
@@ -443,7 +443,7 @@ export const CancelResponseSchema = z
   .object({ ok: z.boolean(), dropped: z.boolean() })
   .openapi('CancelResponse')
 
-export const ClaimLogRowSchema = z
+const ClaimLogRowSchema = z
   .object({
     agentId: z.string(),
     claimedAt: z.string(),
@@ -457,7 +457,7 @@ export const ClaimHistoryResponseSchema = z
   .object({ history: z.array(ClaimLogRowSchema) })
   .openapi('ClaimHistoryResponse')
 
-export const ChangeRowSchema = z
+const ChangeRowSchema = z
   .object({
     id: z.string(),
     boardId: z.string(),
@@ -478,7 +478,7 @@ export const ChangesResponseSchema = z
   .openapi('ChangesResponse')
 
 /** A task in a hydrated board view, with the live-claim flag (§5.5). */
-export const HydratedTaskSchema = TaskSchema.extend({
+const HydratedTaskSchema = TaskSchema.extend({
   notes: z.string().nullable().optional(),
   claimed: z.boolean().openapi({ description: 'A live lease holds this task.' })
 }).openapi('HydratedTask')

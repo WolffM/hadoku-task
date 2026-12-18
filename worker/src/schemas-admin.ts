@@ -16,7 +16,7 @@ import { z } from '@hono/zod-openapi'
  * existed on the wire, so a generated client read undefined for the one number
  * the endpoint is about. `lastViolation` was missing entirely.
  */
-export const ThrottleStateSchema = z
+const ThrottleStateSchema = z
   .object({
     count: z.number().openapi({ example: 15 }),
     windowStart: z.number().openapi({ example: 1704067200000, description: 'Epoch ms.' }),
@@ -25,7 +25,7 @@ export const ThrottleStateSchema = z
   })
   .openapi('ThrottleState')
 
-export const IncidentSchema = z
+const IncidentSchema = z
   .object({
     timestamp: z.string().openapi({ example: '2024-01-15T10:30:00.000Z' }),
     type: z.string().openapi({ example: 'throttle_violation' }),
@@ -55,7 +55,7 @@ export const UnblacklistResponseSchema = z
   .openapi('UnblacklistResponse')
 
 // GET /admin/orphans
-export const OrphanTaskSchema = z
+const OrphanTaskSchema = z
   .object({
     userId: z.string().openapi({ example: 'e3592686-8c23-4bbc-b2f3-85ab02dc38d0' }),
     boardId: z.string().openapi({ example: 'tenhands' }),

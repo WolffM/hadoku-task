@@ -255,7 +255,7 @@ export interface Board {
 }
 
 /** A grantee on a board, as surfaced to the share UI. */
-export interface BoardShare {
+interface BoardShare {
   granteeUserId: string
   level: string
   createdAt: string

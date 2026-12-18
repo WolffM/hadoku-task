@@ -32,7 +32,7 @@ export type AutoShareOutcome =
  * runs, and a registry hiccup must not turn a succeeded write into a 500. The
  * outcome goes back in the response so a failed grant is visible, not mysterious.
  */
-export async function grantShareByName(
+async function grantShareByName(
   env: Env,
   ownerId: string,
   boardId: string,
