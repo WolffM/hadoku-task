@@ -113,7 +113,17 @@ Kirigami.Page {
                     visible: list.count === 0
                     icon.name: "checkmark"
                     text: taskApi.filterTag ? i18n("No tasks with #%1", taskApi.filterTag) : i18n("No tasks")
-                    explanation: taskApi.filterTag ? "" : i18n("Add one above to get started.")
+                    // Not `explanation:` -- Kirigami draws that as a SelectableLabel whose
+                    // context menu binds StandardKey.SelectAll/Copy window-wide, so Ctrl+A /
+                    // Ctrl+C in the editor selected and copied this text instead.
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        text: taskApi.filterTag ? "" : i18n("Add one above to get started.")
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: Text.AlignHCenter
+                        opacity: 0.7
+                    }
                 }
 
                 delegate: Item {

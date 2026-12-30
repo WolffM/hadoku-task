@@ -52,6 +52,15 @@ Restart Kate, then **Settings → Configure Kate → Plugins** and tick
 - [ ] No flicker/black-frame on first paint or when toggling the tab.
 - [ ] Decide: keep `QQuickWidget`, or switch to `createWindowContainer` + `QQuickView`.
 
+## Kirigami components that steal Kate's shortcuts
+
+Don't use `Kirigami.InlineMessage`, `Kirigami.SelectableLabel`, or a
+`Kirigami.PlaceholderMessage` with `explanation:`. All three render a
+`SelectableLabel`, and its context menu binds `StandardKey.SelectAll` and
+`StandardKey.Copy` (Kirigami 6.13). Inside a `QQuickWidget` docked in Kate those
+shortcuts fire for the whole window: Ctrl+A selects the label and Ctrl+C copies
+it, while the editor never sees either key. Use a plain `QQC2.Label` instead.
+
 ## Layout
 
 ```

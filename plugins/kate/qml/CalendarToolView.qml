@@ -236,7 +236,17 @@ Kirigami.Page {
                 visible: page.agenda.length === 0
                 icon.name: "view-calendar-day"
                 text: i18n("Nothing scheduled")
-                explanation: i18n("Add a task above, or schedule one from the Tasks tab.")
+                // Not `explanation:` -- Kirigami draws that as a SelectableLabel whose
+                // context menu binds StandardKey.SelectAll/Copy window-wide, so Ctrl+A /
+                // Ctrl+C in the editor selected and copied this text instead.
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: i18n("Add a task above, or schedule one from the Tasks tab.")
+                    wrapMode: Text.WordWrap
+                    horizontalAlignment: Text.AlignHCenter
+                    opacity: 0.7
+                }
             }
 
             QQC2.ScrollView {

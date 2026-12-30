@@ -294,13 +294,44 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    // Not Kirigami.InlineMessage: its text is a SelectableLabel whose context menu
+    // binds StandardKey.SelectAll/Copy window-wide, so Ctrl+A / Ctrl+C in the editor
+    // selected and copied the error text instead (same trap as PlaceholderMessage's
+    // `explanation`). Plain controls only.
+    Rectangle {
         id: banner
+        property alias text: bannerLabel.text
         Layout.fillWidth: true
         Layout.leftMargin: Kirigami.Units.smallSpacing
         Layout.rightMargin: Kirigami.Units.smallSpacing
-        type: Kirigami.MessageType.Warning
-        showCloseButton: true
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        implicitHeight: bannerRow.implicitHeight + Kirigami.Units.smallSpacing * 2
         visible: false
+        radius: Kirigami.Units.smallSpacing
+        color: Kirigami.Theme.neutralBackgroundColor
+        border.color: Kirigami.Theme.neutralTextColor
+
+        RowLayout {
+            id: bannerRow
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.Icon {
+                source: "dialog-warning"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            }
+            QQC2.Label {
+                id: bannerLabel
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+            }
+            QQC2.ToolButton {
+                icon.name: "dialog-close"
+                display: QQC2.AbstractButton.IconOnly
+                text: i18n("Close")
+                onClicked: banner.visible = false
+            }
+        }
     }
 }
